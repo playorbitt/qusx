@@ -25,6 +25,7 @@ jobs:
           for f in *.json; do case "$f" in package*.json) ;; *) cp "$f" dist/ ;; esac; done
           cp local_alhadr/manifest.json dist/local_alhadr/
           cp local_para/manifest.json dist/local_para/
+          cp _redirects dist/   # Panipati timings are served from R2
           ls -la dist dist/local_alhadr dist/local_para
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
