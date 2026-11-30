@@ -1902,7 +1902,7 @@ async function ensureTajweedFont(page) {
   return ensurePageFont('v4', page);
 }
 
-const RECITERS = [["local_alhadr", "Al-Hadr"], ["local_para", "Para recitation"], ["abdul_hamid_ghraio_2025_yt", "Abdul Hamid Ghraio (2025)"], ["abdul_hamid_ghraio_2026_yt", "Abdul Hamid Ghraio (2026)"], ["abdulbasit_abdulsamad_mujawwad_tarteel", "Abdul Basit Abdul Samad (Mujawwad)"], ["abdulbasit_abdulsamad_tarteel", "Abdul Basit Abdul Samad"], ["abdullah_al_buaijan_2025_yt", "Abdullah Al-Buaijan"], ["abdullah_al_qarafi_mp3quran", "Abdullah Al-Qarafi"], ["abdulwadood_haneef_mp3quran", "Abdulwadood Haneef"], ["abdur_rashid_sufi_qdc", "Abdur-Rashid Sufi"], ["abu_bakr_al_shatri_tarteel", "Abu Bakr Al-Shatri"], ["ahmed_amer_tvquran", "Ahmed Amer"], ["ahmed_issa_al_maasaraawi_mp3quran", "Ahmed Issa Al-Maasaraawi"], ["ahmed_kaseb_way2quran", "Ahmed Kaseb"], ["ahmed_saud_mp3quran", "Ahmed Saud"], ["ahmed_shaheen_mp3quran", "Ahmed Shaheen"], ["ali_al_huthaifi_mp3quran", "Ali Al-Huthaifi"], ["ayman_swed_muallim_tvquran", "Ayman Swed (Muallim)"], ["ibrahim_al_akhdar_drive", "Ibrahim Al-Akhdar"], ["imad_zuhair_hafez_mp3quran", "Imad Zuhair Hafez"], ["islam_sobhi_mp3quran", "Islam Sobhi"], ["khalid_al_mohana_drive", "Khalid Al-Mohana"], ["khalifa_al_tunaiji_tarteel", "Khalifa Al-Tunaiji"], ["maher_al_muaiqly_qdc", "Maher Al-Muaiqly"], ["mahmoud_abdul_hakam_mp3quran", "Mahmoud Abdul Hakam"], ["mahmoud_ali_al_banna_qdc", "Mahmoud Ali Al-Banna"], ["mahmoud_khalil_al_husary_mp3quran", "Mahmoud Khalil Al-Husary"], ["mahmoud_khalil_al_husary_mujawwad_tarteel", "Mahmoud Khalil Al-Husary (Mujawwad)"], ["mishary_rashid_al_afasy_mp3quran", "Mishary Rashid Al-Afasy"], ["mohammed_alghazali_archive", "Mohammed Al-Ghazali"], ["mohammed_ayyub_drive", "Mohammed Ayyub"], ["mohammed_burhaji_yt", "Mohammed Burhaji"], ["mohammed_siddiq_al_minshawi_1967_drive", "Mohammed Siddiq Al-Minshawi (1967)"], ["mohammed_siddiq_al_minshawi_mp3quran", "Mohammed Siddiq Al-Minshawi"], ["mushafs", "Mushafs"], ["mustafa_ismail_mp3quran", "Mustafa Ismail"], ["nasser_al_qatami_mp3quran", "Nasser Al-Qatami"], ["saud_al_shuraim_mp3quran", "Saud Al-Shuraim"]]; // local packs first (ids start with "local_"); rest are QUA HF configs
+const RECITERS = [["local_alhadr", "Al-Hadr"], ["local_para", "Para recitation"], ["local_panipati", "Panipati"], ["abdul_hamid_ghraio_2025_yt", "Abdul Hamid Ghraio (2025)"], ["abdul_hamid_ghraio_2026_yt", "Abdul Hamid Ghraio (2026)"], ["abdulbasit_abdulsamad_mujawwad_tarteel", "Abdul Basit Abdul Samad (Mujawwad)"], ["abdulbasit_abdulsamad_tarteel", "Abdul Basit Abdul Samad"], ["abdullah_al_buaijan_2025_yt", "Abdullah Al-Buaijan"], ["abdullah_al_qarafi_mp3quran", "Abdullah Al-Qarafi"], ["abdulwadood_haneef_mp3quran", "Abdulwadood Haneef"], ["abdur_rashid_sufi_qdc", "Abdur-Rashid Sufi"], ["abu_bakr_al_shatri_tarteel", "Abu Bakr Al-Shatri"], ["ahmed_amer_tvquran", "Ahmed Amer"], ["ahmed_issa_al_maasaraawi_mp3quran", "Ahmed Issa Al-Maasaraawi"], ["ahmed_kaseb_way2quran", "Ahmed Kaseb"], ["ahmed_saud_mp3quran", "Ahmed Saud"], ["ahmed_shaheen_mp3quran", "Ahmed Shaheen"], ["ali_al_huthaifi_mp3quran", "Ali Al-Huthaifi"], ["ayman_swed_muallim_tvquran", "Ayman Swed (Muallim)"], ["ibrahim_al_akhdar_drive", "Ibrahim Al-Akhdar"], ["imad_zuhair_hafez_mp3quran", "Imad Zuhair Hafez"], ["islam_sobhi_mp3quran", "Islam Sobhi"], ["khalid_al_mohana_drive", "Khalid Al-Mohana"], ["khalifa_al_tunaiji_tarteel", "Khalifa Al-Tunaiji"], ["maher_al_muaiqly_qdc", "Maher Al-Muaiqly"], ["mahmoud_abdul_hakam_mp3quran", "Mahmoud Abdul Hakam"], ["mahmoud_ali_al_banna_qdc", "Mahmoud Ali Al-Banna"], ["mahmoud_khalil_al_husary_mp3quran", "Mahmoud Khalil Al-Husary"], ["mahmoud_khalil_al_husary_mujawwad_tarteel", "Mahmoud Khalil Al-Husary (Mujawwad)"], ["mishary_rashid_al_afasy_mp3quran", "Mishary Rashid Al-Afasy"], ["mohammed_alghazali_archive", "Mohammed Al-Ghazali"], ["mohammed_ayyub_drive", "Mohammed Ayyub"], ["mohammed_burhaji_yt", "Mohammed Burhaji"], ["mohammed_siddiq_al_minshawi_1967_drive", "Mohammed Siddiq Al-Minshawi (1967)"], ["mohammed_siddiq_al_minshawi_mp3quran", "Mohammed Siddiq Al-Minshawi"], ["mushafs", "Mushafs"], ["mustafa_ismail_mp3quran", "Mustafa Ismail"], ["nasser_al_qatami_mp3quran", "Nasser Al-Qatami"], ["saud_al_shuraim_mp3quran", "Saud Al-Shuraim"]]; // local packs first (ids start with "local_"); rest are QUA HF configs
 let RECITER_CONFIG = RECITERS[0][0]; // may fall back after probing the local pack
 const LOCAL_RECITER_ID = 'local_alhadr';
 // Every reciter whose id starts with "local_" is a word-timed pack served from ./<id>/manifest.json
@@ -2081,6 +2081,14 @@ function nextAudioFallback(failedUrl, triedSet) {
   return null;
 }
 
+// The recording a verse plays from: matched by file name (packs such as Panipati have several
+// recordings per juz — surah files and paras), else the pack's one recording for that juz (Al-Hadr, Para).
+function readerTrackForVerse(v){
+  const tracks=LOCAL_MANIFEST?.tracks||[];
+  const stem=u=>String(u||'').split(/[?#]/)[0].split('/').pop().replace(/\.[a-z0-9]+$/i,'');
+  const want=stem(v?.audio);
+  return (want&&tracks.find(t=>stem(t.audio)===want))||tracks.find(t=>Number(t.juz)===Number(v?.localJuz));
+}
 function readerLocalDurationIssue(expected,actual,requiredEnd=0){
   if(!Number.isFinite(expected)||expected<=0)return 'Missing expected recording duration';
   if(!Number.isFinite(actual)||actual<=0)return 'Recording duration unavailable';
@@ -2214,7 +2222,7 @@ function seekToWordMs(absMs,verseIdx,autoplay){
   const verify=()=>{
     if(!current()||!request.seekIssued||audio.seeking||!readerAudioMatches(v.audio))return;
     if(!v.clipRelative&&isLocalReciter()){
-      const track=LOCAL_MANIFEST?.tracks?.find(t=>Number(t.juz)===Number(v.localJuz));
+      const track=readerTrackForVerse(v);
       const issue=readerLocalDurationIssue(Number(track?.durationSeconds),audio.duration,(Number(v.source_offset_ms)+Number(v.duration_ms))/1000);
       if(issue){if(audio.readyState<3)return;if(readerRetryLocalAudio(v,verseIdx,absMs,request.autoplay,issue))return;fail(issue+'. No matching format available. Recitation stopped.');return;}
     }
@@ -2233,7 +2241,7 @@ function seekToWordMs(absMs,verseIdx,autoplay){
     if(!current()||request.seekIssued||!readerAudioMatches(v.audio)||audio.readyState<1)return;
     const duration=audio.duration;
     if(!v.clipRelative&&isLocalReciter()){
-      const track=LOCAL_MANIFEST?.tracks?.find(t=>Number(t.juz)===Number(v.localJuz));
+      const track=readerTrackForVerse(v);
       const expected=Number(track?.durationSeconds);
       const issue=readerLocalDurationIssue(expected,duration,(Number(v.source_offset_ms)+Number(v.duration_ms))/1000);
       if(issue){
@@ -2253,7 +2261,7 @@ function seekToWordMs(absMs,verseIdx,autoplay){
   };
   const timer=setTimeout(()=>{
     if(!current())return;
-    const track=LOCAL_MANIFEST?.tracks?.find(t=>Number(t.juz)===Number(v.localJuz));
+    const track=readerTrackForVerse(v);
     const issue=!v.clipRelative&&isLocalReciter()?readerLocalDurationIssue(Number(track?.durationSeconds),audio.duration,(Number(v.source_offset_ms)+Number(v.duration_ms))/1000):null;
     if(!v.clipRelative&&isLocalReciter()&&readerRetryLocalAudio(v,verseIdx,absMs,request.autoplay,issue||'Could not confirm audio position'))return;
     fail(issue?issue+'. No matching format available. Recitation stopped.':'Could not confirm the audio position. Tap Play to retry.');

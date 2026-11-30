@@ -6,6 +6,7 @@
 !icon-192.png
 !icon-512.png
 !*.json
+!_redirects
 package.json
 package-lock.json
 !local_alhadr/
