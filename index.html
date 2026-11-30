@@ -527,8 +527,10 @@
     text-shadow: none;
     box-shadow: none;
   }
-  /* Mushaf: same light box as word mode for the active glyph. */
+  /* Mushaf: same light box as word mode for the active glyph — and for the active word in the
+     Unicode layouts (Qatar, IndoPak, Nastaleeq), which draw .word without .mushaf-glyph. */
   body.follow-mode-mushaf .mushaf-glyph.active-word,
+  body.follow-mode-mushaf .word.active-word,
   body.follow-mode-mushaf .bismillah .bismillah-word.active-word {
     background: var(--accent-soft);
     color: var(--accent);
