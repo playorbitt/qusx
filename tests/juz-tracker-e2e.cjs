@@ -84,6 +84,12 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await page.evaluate(()=>visibleFirstPaper),['print']);
   console.log('PASS slow font: page waits silently and first visible Arabic uses the print font');
   console.log('PASS Mushaf opens despite an old translation preference');
+  const openProgress=async()=>{
+    if(!await page.locator('#chromeMore').isVisible())await page.locator('#chromeMoreBtn').click();
+    const pane=page.locator('#readerProgressTools');
+    if(!await pane.evaluate(el=>el.open))await pane.locator(':scope > summary').click();
+  };
+  await openProgress();
   await page.locator('#juzProgressContinue').click();
   await page.waitForFunction(()=>browseMode==='juz'&&VERSES.length>100&&!readerLoading&&audio.currentTime>17.7&&!audio.paused,{},{timeout:30000});
   assert.equal(await page.evaluate(()=>mode),'mushaf');
@@ -109,11 +115,13 @@ const server=http.createServer((req,res)=>{
   assert(before.listened['1:1'],'played first ayah');
   assert(!before.listened['1:3'],'forward seek must not credit ayah 3');
   assert(before.resume.at>28.9);
+  await openProgress();
   assert.equal(await page.locator('#juzProgressGap').isVisible(),true);
   console.log('PASS actual Chrome playback, forward skip, and persisted resume');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>LOCAL_MANIFEST?.tracks.length&&VERSES.length&&!readerLoading,{},{timeout:30000});
   assert.equal(await page.evaluate(()=>readerPresentation),'reading');
+  await openProgress();
   await page.locator('#juzProgressContinue').click();
   await page.waitForFunction(expected=>Math.abs(audio.currentTime-expected)<0.95&&!audio.paused&&!pendingAudioSeek,before.resume.at,{timeout:15000});
   const state=await page.evaluate(async()=>{
@@ -132,6 +140,7 @@ const server=http.createServer((req,res)=>{
   assert(fetched.includes('/local_para/timings-v1/juz-1.json'));
   assert.equal(await page.evaluate(()=>Object.keys(LOCAL_MANIFEST.juzRefs).length),30);
   console.log('PASS reciter switches to the same ayah; the tracker still has all 30 juz');
+  await openProgress();
   await page.locator('#juzProgressOverview summary').click();
   await page.locator('#juzProgressRead').click();
   await page.waitForTimeout(300);assert((await saved()).read[ref]);

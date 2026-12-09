@@ -58,7 +58,7 @@ function openHadhrJuzAlbum(juz){
 }
 document.getElementById('hadhrAlbumBack').addEventListener('click',()=>closeHadhrJuzAlbum(true));
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!hadhrAlbum.hidden)closeHadhrJuzAlbum(true);
+  if(e.key==='Escape'&&!document.getElementById('readerSidebar').open&&!hadhrAlbum.hidden)closeHadhrJuzAlbum(true);
 });
 reciterSelect.addEventListener('change',()=>{
   if(!hadhrAlbum.hidden){
