@@ -1,7 +1,7 @@
 name: Deploy to hadhr.pages.dev
 # Every push to main publishes the reader to Cloudflare Pages (project "hadhr").
 # Only the files the site needs are uploaded: the page, its data and the two word-timing
-# packs and their on-demand shards. Audio streams from archive.org and is never part of the deploy.
+# packs and their on-demand shards. The separate audio files stream from R2.
 on:
   push:
     branches: [main]
@@ -17,15 +17,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Regression checks
-        run: node tests/timing-regression.cjs
+        run: |
+          node tests/timing-regression.cjs
+          node --test tests/media-range.test.mjs
       - name: Collect site files
         run: |
           mkdir -p dist/local_alhadr dist/local_para
           cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png dist/
-          for f in *.json; do case "$f" in package*.json) ;; *) cp "$f" dist/ ;; esac; done
+          for f in *.json; do case "$f" in package*.json|_routes.json) ;; *) cp "$f" dist/ ;; esac; done
           cp local_alhadr/manifest.json dist/local_alhadr/
           cp local_para/manifest.json dist/local_para/
           python3 tests/build_timing_shards.py --output dist
+          cp hadhr_media.mjs dist/_worker.js
+          cp _routes.json dist/
           cp _redirects dist/   # Panipati timings are served from R2
           ls -la dist dist/local_alhadr dist/local_para
       - name: Deploy to Cloudflare Pages
