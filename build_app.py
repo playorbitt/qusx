@@ -1941,7 +1941,8 @@ __HADHR_SHELL_CSS__
 <script>
 const MADANI_PAGE_INDEX = __MADANI_PAGE_INDEX_JSON__;
 const MADANI_JUZ_INDEX = __MADANI_JUZ_INDEX_JSON__;
-const pageRouteNumber = (() => { const m=location.pathname.match(/^\/p([1-9]\d{0,2})\/?$/i); return m && +m[1]<=MADANI_PAGE_INDEX.length ? +m[1] : 0; })();
+function currentMadaniPageRoute(){ const m=location.pathname.match(/^\/p([1-9]\d{0,2})\/?$/i); return m && +m[1]<=MADANI_PAGE_INDEX.length ? +m[1] : 0; }
+const pageRouteNumber = currentMadaniPageRoute();
 const SURAH_INDEX = __SURAH_INDEX_JSON__; // 114 entries: {num, name, nameArabic, ayahCount}, from QUSX (github.com/dfordev1/usxv2)
 
 // QPC glyph data: surah -> ayah -> string of PUA glyph chars (one per word
@@ -2808,7 +2809,7 @@ function madaniPageUrl() {
   return url;
 }
 function updateMadaniPageRoute(){
-  if(!pageRouteNumber)return;
+  if(currentLayout!=='madani-v2'||(!currentMadaniPageRoute()&&location.pathname!=='/'))return;
   const url=madaniPageUrl();
   if(url&&url.href!==location.href)history.replaceState(history.state,'',url);
 }
@@ -2941,7 +2942,7 @@ async function goMushafPage(delta) {
   // Cross surah / juz boundary (Madani page 1 → 2 often means Fatiha → Baqarah).
   pageNavBusy = true;
   try {
-    if(pageRouteNumber&&currentLayout==='madani-v2'&&isLocalReciter()&&LOCAL_ALHADR_AVAILABLE){
+    if(currentMadaniPageRoute()&&currentLayout==='madani-v2'&&isLocalReciter()&&LOCAL_ALHADR_AVAILABLE){
       const n=+mushafPagesEl.querySelectorAll('.mushaf-page')[currentPageIdx]?.dataset.pageNum+delta;
       if(n>=1&&n<=MADANI_PAGE_INDEX.length)await openMadaniPage(n);
       return;
@@ -5346,7 +5347,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
   };
   readerUI('readerShare').onclick=async()=>{
     const v=VERSES[currentVerseIdx];if(!v)return;
-    const url=new URL(location.href);if(pageRouteNumber)url.pathname='/';url.hash=v.surah+':'+v.ayah;
+    const url=new URL(location.href);if(currentMadaniPageRoute())url.pathname='/';url.hash=v.surah+':'+v.ayah;
     try{await navigator.clipboard.writeText(url.href);readerUI('readerNotice').textContent='Verse link copied.';}
     catch(_){history.replaceState(null,'',url);readerUI('readerNotice').textContent='Verse link is in the address bar.';}
   };
