@@ -68,6 +68,14 @@ const fs=require('node:fs'),a=require('node:assert/strict'),path=require('node:p
   await p.waitForFunction(sec=>!pendingAudioSeek&&Math.abs(document.getElementById('player').currentTime-(sec+10))<2,t,{timeout:15000});
   await press(loc('skipBack10'));
   await p.waitForFunction(sec=>!pendingAudioSeek&&Math.abs(document.getElementById('player').currentTime-sec)<2,t,{timeout:15000});
+  const [clock,slider,duration]=await Promise.all(['curTime','seek','totTime'].map(s=>loc(s).boundingBox()));
+  a.ok(clock.x+clock.width<slider.x&&slider.x+slider.width<duration.x,'timeline elements overlap');
+  a.ok(slider.width>85,'timeline too short to scrub');
+  if(width===648){
+   const [transport,center,actions]=await Promise.all(['.hadhr-transport','.hadhr-now','.hadhr-actions'].map(s=>p.locator(s).boundingBox()));
+   a.ok(transport.x+transport.width<center.x&&center.x+center.width<actions.x,'dock clusters overlap');
+   a.ok(Math.abs(center.x+center.width/2-width/2)<12,'timeline lost visual center');
+  }
   const layout=await p.locator('.controls').evaluate(e=>({width:document.documentElement.scrollWidth,controls:[...e.querySelectorAll('button,input')].filter(b=>b.offsetWidth&&b.offsetHeight).map(b=>[b.id,b.getBoundingClientRect().left,b.getBoundingClientRect().right])}));
   a.ok(layout.width<=width);
   for (const [id,l,r] of layout.controls) {a.ok(l>=0 && r<=width,id+' overflow at '+width);}
