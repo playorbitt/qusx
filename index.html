@@ -2,6 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>
+  if (/^\/p[1-9]\d{0,2}\/$/i.test(location.pathname)) {
+    history.replaceState(history.state,'',location.pathname.slice(0,-1)+location.search+location.hash);
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>القرآن الكريم — Follow Along</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e7c86'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='white' font-family='serif'%3E%D9%82%3C/text%3E%3C/svg%3E">
@@ -1680,6 +1685,172 @@
 .mushaf-page[data-font-pending] .mushaf-text{visibility:hidden}
 .mushaf-font-placeholder{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--text-muted);font:inherit;font-size:14px}
 
+/* Apple Music-inspired shell. The printed-page renderer is unchanged. */
+:root[data-theme="light"] {
+  --bg:#fff;--surface:#fff;--surface-2:#f5f5f7;--border:#e5e5e7;
+  --text:#1d1d1f;--text-muted:#6e6e73;--hadhr-sidebar:#f7f7f8;
+  --hadhr-selected:#ebebed;--hadhr-action:#006bd6;--hadhr-glass:#f7f7f9e8;
+}
+:root:not([data-theme="light"]) {
+  --hadhr-sidebar:#222224;--hadhr-selected:#353538;
+  --hadhr-action:#79b5ff;--hadhr-glass:#262628ef;
+}
+#readerHeader,.controls,#readerSidebar,#readerHeading,#readerModeBar {
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+#readerHeader { background:var(--bg); }
+#readerHeader .brand-ar { font:750 23px/1.1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; letter-spacing:-.045em; color:var(--text); }
+#readerHeader .brand-en { display:none; }
+#readerSidebar{background:var(--hadhr-sidebar);padding:22px 19px 32px;}
+.hadhr-nav-brand{display:flex;align-items:center;gap:8px;color:var(--text);font-size:27px;font-weight:750;letter-spacing:-.06em;line-height:1.15;margin:5px 7px 23px;}
+.hadhr-nav-brand svg{width:24px;height:24px;flex:none}
+#readerSidebar h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+#readerSearch{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px 9px;margin:0 0 12px;font-size:14px;}
+#readerSidebar .reader-nav-tabs{display:grid;gap:3px;margin:0 0 18px;}
+#readerSidebar .reader-nav-tabs button{border:0;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;padding:7px 10px;font-size:14px;font-weight:500;line-height:22px;color:var(--text);border-radius:8px;}
+#readerSidebar .reader-nav-tabs button svg{width:17px;height:17px;flex:none;color:var(--hadhr-action);}
+#readerSidebar .reader-nav-tabs button:is(:hover,[aria-pressed="true"]){background:var(--hadhr-selected);color:var(--text);}
+#readerSidebar .reader-nav-tabs button[aria-pressed="true"]{font-weight:650;}
+#readerNavList{border-top:1px solid var(--border);padding-top:8px;}
+#readerNavList button{padding:6px 8px;min-height:36px;}
+#readerNavList button[aria-current="true"]{background:var(--hadhr-selected);color:var(--text);font-weight:650;}
+#readerHeading{max-width:860px;}
+#readerHeading h1{font:700 29px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;letter-spacing:-.035em;}
+#readerHeading .reader-ar-title{order:3;}
+#readerHeading #readerChapterMeta{order:4;font-variant-numeric:tabular-nums;}
+.controls{direction:ltr;left:50%!important;bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(700px,calc(100vw - 20px))!important;
+  border:1px solid var(--border);border-radius:32px;background:var(--hadhr-glass);backdrop-filter:blur(20px) saturate(145%);
+  box-shadow:0 7px 30px #0002;padding:6px 12px!important;}
+.controls .controls-row{margin-inline:auto;}
+.controls #playBtn{background:var(--text);color:var(--bg);box-shadow:none;}
+.controls #juzFollowToggle{border-radius:100px;font-weight:600;}
+.controls #curTime,.controls #totTime{font-variant-numeric:tabular-nums;}
+.controls #seek{accent-color:var(--text);}
+@media(min-width:900px){
+  :root{--reader-nav:260px;}
+  body.reader-nav-open:not(.immersive){padding-left:calc(var(--reader-nav) + 40px);padding-right:40px;}
+  body.reader-nav-open #readerSidebar{top:0;}
+  body.reader-nav-open #readerHeader{left:var(--reader-nav);padding-inline:40px;}
+  body.reader-nav-open #readerHeader .brand{display:none;}
+  body.reader-nav-open:not(.immersive) .controls{left:calc(50% + var(--reader-nav)/2)!important;width:min(700px,calc(100vw - var(--reader-nav) - 32px))!important;}
+  .controls .controls-row{gap:8px;justify-content:center;}
+  .controls .info-bar{display:flex!important;max-width:145px;flex:0 1 145px;overflow:hidden;gap:7px;}
+  .controls .info-avatar{background:var(--hadhr-selected);color:var(--text);box-shadow:none;}
+  .controls .info-text{min-width:0;}
+  .controls .info-name,.controls .info-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #readerHeading h1{font-size:34px!important;}
+}
+@media(max-width:899px){
+  #readerHeading h1{font-size:25px!important;}
+  .controls{border-radius:24px;}
+}
+@media(max-width:400px){
+  .controls .controls-row{display:grid!important;grid-template-columns:38px 30px 38px 30px 30px minmax(0,1fr) 64px!important;grid-template-areas:"speed prev play next menu . follow" "start seek seek seek seek seek end"!important;gap:3px 4px!important;}
+  #juzFollowToggle{grid-area:follow;}
+  .controls .time{min-width:0;}
+}
+
+.page-nav #pageLabel{display:inline-flex;align-items:center;justify-content:center;width:auto!important;height:26px!important;padding:0 5px;border:0;background:none;color:inherit;font:inherit!important;white-space:nowrap;}
+.page-nav #pageLabel:hover:not(:disabled){background:var(--surface-2);color:var(--hadhr-action);}
+.page-nav #pageLabel:disabled{opacity:1;}
+
+/* Measured against Apple Music at 1440 px: 260 px rail, 40 px content
+   inset, 34 px headings, 668 x 56 px floating player and 46 px track rows. */
+#hadhrShellTitle{display:none;}
+#readerSidebar .hadhr-nav-brand{margin-bottom:25px;}
+#readerSidebar .reader-nav-tabs button{min-height:36px;}
+#hadhrJuzAlbum[hidden]{display:none!important;}
+body.hadhr-album-open #readerModeBar,
+body.hadhr-album-open #readerHeading,
+body.hadhr-album-open .verses,
+body.hadhr-album-open .mushaf-pages,
+body.hadhr-album-open .page-nav,
+body.hadhr-album-open .page-float,
+body.hadhr-album-open .load-status,
+body.hadhr-album-open .credit{display:none!important;}
+#hadhrJuzAlbum{width:100%;max-width:1300px;margin:0 auto;color:var(--text);direction:ltr;font:14px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+#hadhrAlbumBack{appearance:none;border:0;background:none;color:var(--hadhr-action);cursor:pointer;padding:2px 0 10px;font:600 13px/1.2 inherit;}
+.hadhr-album-lead{display:flex;gap:34px;align-items:flex-end;margin:0 0 40px;}
+.hadhr-album-art{position:relative;isolation:isolate;display:grid;place-content:center;text-align:center;width:270px;aspect-ratio:1;flex:none;overflow:hidden;color:#183d38;background:linear-gradient(145deg,#d7e8df,#91b1a3);border:1px solid #fff7;border-radius:11px;box-shadow:0 8px 24px #0003;}
+.hadhr-album-art::before,.hadhr-album-art::after{position:absolute;content:"";z-index:-1;inset:9%;border:1px solid currentColor;border-radius:5px;opacity:.27;}
+.hadhr-album-art::after{inset:12%;border-radius:50%;box-shadow:0 0 0 9px #ffffff35,0 0 0 15px #ffffff30;}
+.hadhr-album-art[data-tone="1"]{color:#573e2b;background:linear-gradient(145deg,#f0e7d4,#c3a887);}
+.hadhr-album-art[data-tone="2"]{color:#263f60;background:linear-gradient(145deg,#e1e9f2,#9faec9);}
+.hadhr-album-art[data-tone="3"]{color:#584263;background:linear-gradient(145deg,#eee1ec,#bba4c7);}
+.hadhr-album-art[data-tone="4"]{color:#5a4935;background:linear-gradient(145deg,#f2ecdb,#c8b79e);}
+.hadhr-album-art span{font-size:11px;letter-spacing:.28em;font-weight:750;}
+.hadhr-album-art strong{font:500 clamp(44px,8vw,83px)/1 Georgia,serif;}
+.hadhr-album-detail{display:flex;flex-direction:column;align-items:flex-start;min-width:0;}
+#hadhrAlbumTitle{font-size:26px;line-height:1.13;letter-spacing:-.026em;margin:0 0 3px;font-weight:750;}
+#hadhrAlbumTitle:focus:not(:focus-visible){outline:none;}
+#hadhrAlbumReciter{font-size:24px;letter-spacing:-.02em;}
+#hadhrAlbumCount{color:var(--text-muted);margin:3px 0 26px;}
+#hadhrAlbumPlay{border:0;background:var(--text);color:var(--bg);padding:8px 20px;min-height:36px;border-radius:100px;font-size:14px;font-weight:700;cursor:pointer;}
+#hadhrAlbumTracks{list-style:none;margin:0;padding:0;}
+#hadhrAlbumTracks li{border-top:1px solid var(--border);}
+#hadhrAlbumTracks li:last-child{border-bottom:1px solid var(--border);}
+.hadhr-album-track{width:100%;min-height:46px;display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:14px;align-items:center;text-align:left;background:transparent;color:var(--text);border:0;padding:3px 14px 3px 8px;font:inherit;cursor:pointer;}
+.hadhr-album-track:hover{background:var(--surface-2);}
+.hadhr-album-track span:nth-child(1),.hadhr-album-track span:nth-child(3){color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.hadhr-album-track span[lang="ar"]{font-size:17px;min-width:74px;text-align:right;}
+#hadhrAlbumStatus:not(:empty){color:var(--text-muted);}
+.controls{border-radius:100px;}
+.controls #prevAyahBtn,.controls #nextAyahBtn,.controls #xpMenuBtn{font-size:0!important;display:grid;place-items:center;border:0;background:none;}
+.controls #prevAyahBtn::after,.controls #nextAyahBtn::after,.controls #xpMenuBtn::after{content:"";width:18px;height:18px;background:currentColor;}
+.controls #nextAyahBtn::after{clip-path:polygon(0 18%,52% 50%,0 82%,0 18%,51% 18%,100% 50%,51% 82%,51% 18%);}
+.controls #prevAyahBtn::after{clip-path:polygon(0 18%,52% 50%,0 82%,0 18%,51% 18%,100% 50%,51% 82%,51% 18%);transform:rotate(180deg);}
+.controls #xpMenuBtn::after{width:14px;height:12px;clip-path:polygon(0 0,15% 0,15% 12%,0 12%,0 0,28% 0,100% 0,100% 12%,28% 12%,28% 0,0 43%,15% 43%,15% 55%,0 55%,0 43%,28% 43%,100% 43%,100% 55%,28% 55%,28% 43%,0 86%,15% 86%,15% 99%,0 99%,0 86%,28% 86%,100% 86%,100% 99%,28% 99%,28% 86%);}
+.controls #playBtn{color:var(--text);background:transparent;border:0;font-size:19px!important;}
+.controls #seek{height:8px!important;}
+@media(min-width:900px){
+  body.reader-nav-open #readerHeader{height:82px!important;background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:0;}
+  body.reader-nav-open #hadhrShellTitle{display:block;margin-right:auto;font-size:34px;font-weight:700;letter-spacing:-.035em;}
+  body.reader-nav-open #readerHeader .surah-picker{width:auto;max-width:48%;}
+  body.reader-nav-open #readerHeader .chrome-primary{min-width:0;}
+  body.reader-nav-open:not(.immersive){padding-top:92px;}
+  body.reader-nav-open.hadhr-album-open{padding-top:75px;}
+  body.reader-nav-open:not(.immersive) .controls{width:min(668px,calc(100vw - var(--reader-nav) - 30px))!important;}
+  .controls{width:min(668px,calc(100vw - 30px))!important;bottom:max(18px,env(safe-area-inset-bottom,0px));height:56px;}
+  .controls .controls-row{display:grid!important;grid-template-columns:25px 34px 25px 34px 31px minmax(70px,1fr) 34px minmax(34px,100px) 35px 62px 26px;gap:4px 5px!important;height:100%;align-items:center;grid-template-areas:"prev play next . . meta meta meta . follow menu" ". . . speed start seek seek seek end follow menu";}
+  .controls .info-bar{grid-area:meta;max-width:none;justify-self:center;}
+  .controls .info-avatar{display:none;}
+  .controls #prevAyahBtn{grid-area:prev;align-self:end;}
+  .controls #playBtn{grid-area:play;align-self:end;}
+  .controls #nextAyahBtn{grid-area:next;align-self:end;}
+  .controls #xpMenuBtn{grid-area:menu;}
+  .controls #juzFollowToggle{grid-area:follow;}
+  .controls #speedSelect{grid-area:speed;height:19px;}
+  .controls #curTime{grid-area:start;}
+  .controls #seek{grid-area:seek;margin:0;}
+  .controls #totTime{grid-area:end;}
+}
+@media(max-width:899px){
+  .hadhr-album-lead{gap:22px;margin-bottom:26px;}
+  .hadhr-album-art{width:min(37vw,190px);}
+  #hadhrAlbumReciter{font-size:18px;}
+}
+@media(max-width:460px){
+  #hadhrJuzAlbum{padding:0 15px;}
+  .hadhr-album-lead{flex-direction:column;align-items:center;gap:14px;}
+  .hadhr-album-art{width:min(195px,67vw);}
+  .hadhr-album-detail{align-items:center;text-align:center;}
+  #hadhrAlbumCount{margin-bottom:12px;}
+  .hadhr-album-track{gap:7px;padding-inline:4px;}
+  .hadhr-album-track span[lang="ar"]{min-width:48px;font-size:15px;}
+}
+
+/* Keep every player control inside the measured pill. */
+@media(min-width:900px){
+  .controls{box-sizing:border-box;}
+  .controls .controls-row{grid-template-columns:25px 34px 25px 45px 31px minmax(70px,1fr) 34px minmax(34px,100px) 35px 62px 26px;grid-template-rows:21px 17px;align-content:center;grid-template-areas:"prev play next speed . meta meta meta . follow menu" "prev play next speed start seek seek seek end follow menu";}
+  .controls #prevAyahBtn,.controls #playBtn,.controls #nextAyahBtn{align-self:center;}
+  .controls #speedSelect{height:25px;}
+  body.reader-nav-open.hadhr-album-open{padding-top:16px;}
+  body.reader-nav-open.hadhr-album-open #readerHeader{display:none!important;}
+}
+@media(max-width:899px){body.hadhr-album-open #readerHeader{height:52px!important;}body.hadhr-album-open #readerHeader .brand{display:none;}body.hadhr-album-open #hadhrShellTitle{display:block;margin-right:auto;font-weight:750;letter-spacing:-.025em;font-size:20px;}body.hadhr-album-open #readerHeader .surah-picker{flex:0 1 auto;}body.hadhr-album-open #surahSelect,body.hadhr-album-open #juzSelect,body.hadhr-album-open #xpImmersiveBtn{display:none!important;}}
+
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e7c86">
@@ -1689,9 +1860,10 @@
 
 <div id="readerHeader"><button type="button" class="reader-nav-toggle" id="readerNavToggle" aria-label="Toggle navigation" aria-controls="readerSidebar" aria-expanded="false">☰</button>
 <div class="brand">
-  <span class="brand-ar" lang="en">QUSX</span>
+  <span class="brand-ar" lang="en">Hadhr</span>
   <span class="brand-en">Quran Reader</span>
 </div>
+<span id="hadhrShellTitle">Mushaf</span>
 <div class="surah-picker">
   <div class="chrome-primary">
     <select id="browseModeSelect" title="Browse by surah or by juz" aria-label="Browse mode">
@@ -1803,11 +1975,26 @@
 </div>
 <div id="readerShade" hidden></div>
 <aside id="readerSidebar" aria-label="Quran navigation" hidden>
+  <div class="hadhr-nav-brand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Hadhr</div>
   <h2>Navigate the Quran</h2>
-  <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true">Surah</button><button type="button" id="readerJuz" aria-pressed="false">Juz</button><button type="button" id="readerSaved" aria-pressed="false">Saved</button></div>
   <input type="search" id="readerSearch" placeholder="Search surah" aria-label="Search navigation">
+  <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Surahs</button><button type="button" id="readerJuz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg>Juz</button><button type="button" id="readerSaved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Saved</button></div>
   <nav id="readerNavList" aria-label="Reader locations"></nav>
 </aside>
+<section id="hadhrJuzAlbum" hidden aria-labelledby="hadhrAlbumTitle">
+  <button type="button" id="hadhrAlbumBack" aria-label="Back to Mushaf">&#8249; Mushaf</button>
+  <div class="hadhr-album-lead">
+    <div class="hadhr-album-art" aria-hidden="true"><span>JUZ</span><strong id="hadhrAlbumArtNumber"></strong></div>
+    <div class="hadhr-album-detail">
+      <h1 id="hadhrAlbumTitle" tabindex="-1"></h1>
+      <div id="hadhrAlbumReciter"></div>
+      <p id="hadhrAlbumCount"></p>
+      <button type="button" id="hadhrAlbumPlay">&#9654; Play Juz</button>
+    </div>
+  </div>
+  <ol id="hadhrAlbumTracks" aria-label="Surah portions in this juz"></ol>
+  <p id="hadhrAlbumStatus" role="status"></p>
+</section>
 <div id="readerModeBar" class="quiet-reader">
   <div id="juzProgressCard" aria-label="Juz progress" hidden>
     <span id="juzProgressLabel"></span>
@@ -1852,7 +2039,7 @@
 <div class="verses" id="verses"></div>
 <div class="page-nav" id="pageNav">
   <button type="button" id="pagePrev" aria-label="Previous page">&#8249;</button>
-  <span class="page-label" id="pageLabel">Page 1</span>
+  <button class="page-label" id="pageLabel" type="button" aria-label="Copy Madina page link">Page 1</button>
   <button type="button" id="pageNext" aria-label="Next page">&#8250;</button>
 </div>
 <div class="mushaf-pages" id="mushafPages"></div>
@@ -1907,6 +2094,9 @@
 <audio id="player" preload="metadata"></audio>
 
 <script>
+const MADANI_PAGE_INDEX = [[1,1,1],[1,2,1],[1,2,6],[1,2,17],[1,2,25],[1,2,30],[1,2,38],[1,2,49],[1,2,58],[1,2,62],[1,2,70],[1,2,77],[1,2,84],[1,2,89],[1,2,94],[1,2,102],[1,2,106],[1,2,113],[1,2,120],[1,2,127],[1,2,135],[2,2,142],[2,2,146],[2,2,154],[2,2,164],[2,2,170],[2,2,177],[2,2,182],[2,2,187],[2,2,191],[2,2,197],[2,2,203],[2,2,211],[2,2,216],[2,2,220],[2,2,225],[2,2,231],[2,2,234],[2,2,238],[2,2,246],[2,2,249],[3,2,253],[3,2,257],[3,2,260],[3,2,265],[3,2,270],[3,2,275],[3,2,282],[3,2,283],[3,3,1],[3,3,10],[3,3,16],[3,3,23],[3,3,30],[3,3,38],[3,3,46],[3,3,53],[3,3,62],[3,3,71],[3,3,78],[3,3,84],[3,3,92,4],[4,3,101],[4,3,109],[4,3,116],[4,3,122],[4,3,133],[4,3,141],[4,3,149],[4,3,154],[4,3,158],[4,3,166],[4,3,174],[4,3,181],[4,3,187],[4,3,195],[4,4,1],[4,4,7],[4,4,12],[4,4,15],[4,4,20],[5,4,24],[5,4,27],[5,4,34],[5,4,38],[5,4,45],[5,4,52],[5,4,60],[5,4,66],[5,4,75],[5,4,80],[5,4,87],[5,4,92],[5,4,95],[5,4,102],[5,4,106],[5,4,114],[5,4,122],[5,4,128],[5,4,135],[5,4,141],[6,4,148],[6,4,155],[6,4,163],[6,4,171],[6,4,176],[6,5,3],[6,5,6],[6,5,10],[6,5,14],[6,5,18],[6,5,24],[6,5,32],[6,5,37],[6,5,42],[6,5,46],[6,5,51],[6,5,58],[6,5,65],[6,5,71],[6,5,78,7],[7,5,84],[7,5,91],[7,5,96],[7,5,104],[7,5,109],[7,5,114],[7,6,1],[7,6,9],[7,6,19],[7,6,28],[7,6,36],[7,6,45],[7,6,53],[7,6,60],[7,6,69],[7,6,74],[7,6,82],[7,6,91],[7,6,95],[7,6,102],[8,6,111],[8,6,119],[8,6,125],[8,6,131],[8,6,138],[8,6,143],[8,6,147],[8,6,152],[8,6,158],[8,7,1],[8,7,12],[8,7,23],[8,7,31],[8,7,38],[8,7,44],[8,7,52],[8,7,58],[8,7,68],[8,7,74],[8,7,82],[9,7,88],[9,7,96],[9,7,105],[9,7,121],[9,7,131],[9,7,138],[9,7,144],[9,7,150],[9,7,156],[9,7,160],[9,7,164],[9,7,171],[9,7,179],[9,7,188],[9,7,196],[9,8,1],[9,8,9],[9,8,17],[9,8,26],[9,8,34],[10,8,41],[10,8,46],[10,8,53],[10,8,62],[10,8,70],[10,9,1],[10,9,7],[10,9,14],[10,9,21],[10,9,27],[10,9,32],[10,9,37],[10,9,41],[10,9,48],[10,9,55],[10,9,62],[10,9,69],[10,9,73],[10,9,80],[10,9,87,11],[11,9,94],[11,9,100],[11,9,107],[11,9,112],[11,9,118],[11,9,123],[11,10,1],[11,10,7],[11,10,15],[11,10,21],[11,10,26],[11,10,34],[11,10,43],[11,10,54],[11,10,62],[11,10,71],[11,10,79],[11,10,89],[11,10,98],[11,10,107],[12,11,6],[12,11,13],[12,11,20],[12,11,29],[12,11,38],[12,11,46],[12,11,54],[12,11,63],[12,11,72],[12,11,82],[12,11,89],[12,11,98],[12,11,109],[12,11,118],[12,12,5],[12,12,15],[12,12,23],[12,12,31],[12,12,38],[12,12,44],[13,12,53],[13,12,64],[13,12,70],[13,12,79],[13,12,87],[13,12,96],[13,12,104],[13,13,1],[13,13,6],[13,13,14],[13,13,19],[13,13,29],[13,13,35],[13,13,43],[13,14,6],[13,14,11],[13,14,19],[13,14,25],[13,14,34],[13,14,43],[14,15,1],[14,15,16],[14,15,32],[14,15,52],[14,15,71],[14,15,91],[14,16,7],[14,16,15],[14,16,27],[14,16,35],[14,16,43],[14,16,55],[14,16,65],[14,16,73],[14,16,80],[14,16,88],[14,16,94],[14,16,103],[14,16,111],[14,16,119],[15,17,1],[15,17,8],[15,17,18],[15,17,28],[15,17,39],[15,17,50],[15,17,59],[15,17,67],[15,17,76],[15,17,87],[15,17,97],[15,17,105],[15,18,5],[15,18,16],[15,18,21],[15,18,28],[15,18,35],[15,18,46],[15,18,54],[15,18,62],[16,18,75],[16,18,84],[16,18,98],[16,19,1],[16,19,12],[16,19,26],[16,19,39],[16,19,52],[16,19,65],[16,19,77],[16,19,96],[16,20,13],[16,20,38],[16,20,52],[16,20,65],[16,20,77],[16,20,88],[16,20,99],[16,20,114],[16,20,126],[17,21,1],[17,21,11],[17,21,25],[17,21,36],[17,21,45],[17,21,58],[17,21,73],[17,21,82],[17,21,91],[17,21,102],[17,22,1],[17,22,6],[17,22,16],[17,22,24],[17,22,31],[17,22,39],[17,22,47],[17,22,56],[17,22,65],[17,22,73],[18,23,1],[18,23,18],[18,23,28],[18,23,43],[18,23,60],[18,23,75],[18,23,90],[18,23,105],[18,24,1],[18,24,11],[18,24,21],[18,24,28],[18,24,32],[18,24,37],[18,24,44],[18,24,54],[18,24,59],[18,24,62],[18,25,3],[18,25,12],[19,25,21],[19,25,33],[19,25,44],[19,25,56],[19,25,68],[19,26,1],[19,26,20],[19,26,40],[19,26,61],[19,26,84],[19,26,112],[19,26,137],[19,26,160],[19,26,184],[19,26,207],[19,27,1],[19,27,14],[19,27,23],[19,27,36],[19,27,45],[20,27,56],[20,27,64],[20,27,77],[20,27,89],[20,28,6],[20,28,14],[20,28,22],[20,28,29],[20,28,36],[20,28,44],[20,28,51],[20,28,60],[20,28,71],[20,28,78],[20,28,85],[20,29,7],[20,29,15],[20,29,24],[20,29,31],[20,29,39],[21,29,46],[21,29,53],[21,29,64],[21,30,6],[21,30,16],[21,30,25],[21,30,33],[21,30,42],[21,30,51],[21,31,1],[21,31,12],[21,31,20],[21,31,29],[21,32,1],[21,32,12],[21,32,21],[21,33,1],[21,33,7],[21,33,16],[21,33,23],[22,33,31],[22,33,36],[22,33,44],[22,33,51],[22,33,55],[22,33,63],[22,34,1],[22,34,8],[22,34,15],[22,34,23],[22,34,32],[22,34,40],[22,34,49],[22,35,4],[22,35,12],[22,35,19],[22,35,31],[22,35,39],[22,35,45],[22,36,13],[23,36,28],[23,36,41],[23,36,55],[23,36,71],[23,37,1],[23,37,25],[23,37,52],[23,37,77],[23,37,103],[23,37,127],[23,37,154],[23,38,1],[23,38,17],[23,38,27],[23,38,43],[23,38,62],[23,38,84],[23,39,6],[23,39,11],[23,39,22],[24,39,32],[24,39,41],[24,39,48],[24,39,57],[24,39,68],[24,39,75],[24,40,8],[24,40,17],[24,40,26],[24,40,34],[24,40,41],[24,40,50],[24,40,59],[24,40,67],[24,40,78],[24,41,1],[24,41,12],[24,41,21],[24,41,30],[24,41,39],[25,41,47],[25,42,1],[25,42,11],[25,42,16],[25,42,23],[25,42,32],[25,42,45],[25,42,52],[25,43,11],[25,43,23],[25,43,34],[25,43,48],[25,43,61],[25,43,74],[25,44,1],[25,44,19],[25,44,40],[25,45,1],[25,45,14],[25,45,23],[25,45,33,26],[26,46,6],[26,46,15],[26,46,21],[26,46,29],[26,47,1],[26,47,12],[26,47,20],[26,47,30],[26,48,1],[26,48,10],[26,48,16],[26,48,24],[26,48,29],[26,49,5],[26,49,12],[26,50,1],[26,50,16],[26,50,36],[26,51,7],[27,51,31],[27,51,52],[27,52,15],[27,52,32],[27,53,1],[27,53,27],[27,53,45],[27,54,7],[27,54,28],[27,54,50],[27,55,19],[27,55,42],[27,55,70],[27,56,17],[27,56,51],[27,56,77],[27,57,4],[27,57,12],[27,57,19],[27,57,25],[28,58,1],[28,58,7],[28,58,12],[28,58,22],[28,59,4],[28,59,10],[28,59,17],[28,60,1],[28,60,6],[28,60,12],[28,61,6],[28,62,1],[28,62,9],[28,63,5],[28,64,1],[28,64,10],[28,65,1],[28,65,6],[28,66,1],[28,66,8],[29,67,1],[29,67,13],[29,67,27],[29,68,17],[29,68,43],[29,69,9],[29,69,36],[29,70,11],[29,70,41],[29,71,11],[29,72,1],[29,72,14],[29,73,1],[29,73,20],[29,74,19],[29,74,48],[29,75,20],[29,76,6],[29,76,26],[29,77,20],[30,78,1],[30,78,31],[30,79,17],[30,80,1],[30,80,41],[30,82,1],[30,83,5],[30,83,34],[30,84,25],[30,86,1],[30,87,11],[30,88,23],[30,89,23],[30,90,19],[30,92,10],[30,94,3],[30,96,13],[30,98,6],[30,100,6],[30,103,1],[30,106,1],[30,109,1],[30,112,1]];
+const MADANI_JUZ_INDEX = [[[1,1,7],[2,1,141]],[[2,142,252]],[[2,253,286],[3,1,92]],[[3,93,200],[4,1,23]],[[4,24,147]],[[4,148,176],[5,1,81]],[[5,82,120],[6,1,110]],[[6,111,165],[7,1,87]],[[7,88,206],[8,1,40]],[[8,41,75],[9,1,92]],[[9,93,129],[10,1,109],[11,1,5]],[[11,6,123],[12,1,52]],[[12,53,111],[13,1,43],[14,1,52]],[[15,1,99],[16,1,128]],[[17,1,111],[18,1,74]],[[18,75,110],[19,1,98],[20,1,135]],[[21,1,112],[22,1,78]],[[23,1,118],[24,1,64],[25,1,20]],[[25,21,77],[26,1,227],[27,1,55]],[[27,56,93],[28,1,88],[29,1,45]],[[29,46,69],[30,1,60],[31,1,34],[32,1,30],[33,1,30]],[[33,31,73],[34,1,54],[35,1,45],[36,1,27]],[[36,28,83],[37,1,182],[38,1,88],[39,1,31]],[[39,32,75],[40,1,85],[41,1,46]],[[41,47,54],[42,1,53],[43,1,89],[44,1,59],[45,1,37]],[[46,1,35],[47,1,38],[48,1,29],[49,1,18],[50,1,45],[51,1,30]],[[51,31,60],[52,1,49],[53,1,62],[54,1,55],[55,1,78],[56,1,96],[57,1,29]],[[58,1,22],[59,1,24],[60,1,13],[61,1,14],[62,1,11],[63,1,11],[64,1,18],[65,1,12],[66,1,12]],[[67,1,30],[68,1,52],[69,1,52],[70,1,44],[71,1,28],[72,1,28],[73,1,20],[74,1,56],[75,1,40],[76,1,31],[77,1,50]],[[78,1,40],[79,1,46],[80,1,42],[81,1,29],[82,1,19],[83,1,36],[84,1,25],[85,1,22],[86,1,17],[87,1,19],[88,1,26],[89,1,30],[90,1,20],[91,1,15],[92,1,21],[93,1,11],[94,1,8],[95,1,8],[96,1,19],[97,1,5],[98,1,8],[99,1,8],[100,1,11],[101,1,11],[102,1,8],[103,1,3],[104,1,9],[105,1,5],[106,1,4],[107,1,7],[108,1,3],[109,1,6],[110,1,3],[111,1,5],[112,1,4],[113,1,5],[114,1,6]]];
+const pageRouteNumber = (() => { const m=location.pathname.match(/^\/p([1-9]\d{0,2})\/?$/i); return m && +m[1]<=MADANI_PAGE_INDEX.length ? +m[1] : 0; })();
 const SURAH_INDEX = [{"num": 1, "name": "Al-Fatihah", "nameArabic": "الفاتحة", "ayahCount": 7, "revelationPlace": "makkah", "bismillahPre": false}, {"num": 2, "name": "Al-Baqarah", "nameArabic": "البقرة", "ayahCount": 286, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 3, "name": "Ali 'Imran", "nameArabic": "آل عمران", "ayahCount": 200, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 4, "name": "An-Nisa", "nameArabic": "النساء", "ayahCount": 176, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 5, "name": "Al-Ma'idah", "nameArabic": "المائدة", "ayahCount": 120, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 6, "name": "Al-An'am", "nameArabic": "الأنعام", "ayahCount": 165, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 7, "name": "Al-A'raf", "nameArabic": "الأعراف", "ayahCount": 206, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 8, "name": "Al-Anfal", "nameArabic": "الأنفال", "ayahCount": 75, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 9, "name": "At-Tawbah", "nameArabic": "التوبة", "ayahCount": 129, "revelationPlace": "madinah", "bismillahPre": false}, {"num": 10, "name": "Yunus", "nameArabic": "يونس", "ayahCount": 109, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 11, "name": "Hud", "nameArabic": "هود", "ayahCount": 123, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 12, "name": "Yusuf", "nameArabic": "يوسف", "ayahCount": 111, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 13, "name": "Ar-Ra'd", "nameArabic": "الرعد", "ayahCount": 43, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 14, "name": "Ibrahim", "nameArabic": "ابراهيم", "ayahCount": 52, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 15, "name": "Al-Hijr", "nameArabic": "الحجر", "ayahCount": 99, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 16, "name": "An-Nahl", "nameArabic": "النحل", "ayahCount": 128, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 17, "name": "Al-Isra", "nameArabic": "الإسراء", "ayahCount": 111, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 18, "name": "Al-Kahf", "nameArabic": "الكهف", "ayahCount": 110, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 19, "name": "Maryam", "nameArabic": "مريم", "ayahCount": 98, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 20, "name": "Taha", "nameArabic": "طه", "ayahCount": 135, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 21, "name": "Al-Anbya", "nameArabic": "الأنبياء", "ayahCount": 112, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 22, "name": "Al-Hajj", "nameArabic": "الحج", "ayahCount": 78, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 23, "name": "Al-Mu'minun", "nameArabic": "المؤمنون", "ayahCount": 118, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 24, "name": "An-Nur", "nameArabic": "النور", "ayahCount": 64, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 25, "name": "Al-Furqan", "nameArabic": "الفرقان", "ayahCount": 77, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 26, "name": "Ash-Shu'ara", "nameArabic": "الشعراء", "ayahCount": 227, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 27, "name": "An-Naml", "nameArabic": "النمل", "ayahCount": 93, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 28, "name": "Al-Qasas", "nameArabic": "القصص", "ayahCount": 88, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 29, "name": "Al-'Ankabut", "nameArabic": "العنكبوت", "ayahCount": 69, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 30, "name": "Ar-Rum", "nameArabic": "الروم", "ayahCount": 60, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 31, "name": "Luqman", "nameArabic": "لقمان", "ayahCount": 34, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 32, "name": "As-Sajdah", "nameArabic": "السجدة", "ayahCount": 30, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 33, "name": "Al-Ahzab", "nameArabic": "الأحزاب", "ayahCount": 73, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 34, "name": "Saba", "nameArabic": "سبإ", "ayahCount": 54, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 35, "name": "Fatir", "nameArabic": "فاطر", "ayahCount": 45, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 36, "name": "Ya-Sin", "nameArabic": "يس", "ayahCount": 83, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 37, "name": "As-Saffat", "nameArabic": "الصافات", "ayahCount": 182, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 38, "name": "Sad", "nameArabic": "ص", "ayahCount": 88, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 39, "name": "Az-Zumar", "nameArabic": "الزمر", "ayahCount": 75, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 40, "name": "Ghafir", "nameArabic": "غافر", "ayahCount": 85, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 41, "name": "Fussilat", "nameArabic": "فصلت", "ayahCount": 54, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 42, "name": "Ash-Shuraa", "nameArabic": "الشورى", "ayahCount": 53, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 43, "name": "Az-Zukhruf", "nameArabic": "الزخرف", "ayahCount": 89, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 44, "name": "Ad-Dukhan", "nameArabic": "الدخان", "ayahCount": 59, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 45, "name": "Al-Jathiyah", "nameArabic": "الجاثية", "ayahCount": 37, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 46, "name": "Al-Ahqaf", "nameArabic": "الأحقاف", "ayahCount": 35, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 47, "name": "Muhammad", "nameArabic": "محمد", "ayahCount": 38, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 48, "name": "Al-Fath", "nameArabic": "الفتح", "ayahCount": 29, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 49, "name": "Al-Hujurat", "nameArabic": "الحجرات", "ayahCount": 18, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 50, "name": "Qaf", "nameArabic": "ق", "ayahCount": 45, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 51, "name": "Adh-Dhariyat", "nameArabic": "الذاريات", "ayahCount": 60, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 52, "name": "At-Tur", "nameArabic": "الطور", "ayahCount": 49, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 53, "name": "An-Najm", "nameArabic": "النجم", "ayahCount": 62, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 54, "name": "Al-Qamar", "nameArabic": "القمر", "ayahCount": 55, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 55, "name": "Ar-Rahman", "nameArabic": "الرحمن", "ayahCount": 78, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 56, "name": "Al-Waqi'ah", "nameArabic": "الواقعة", "ayahCount": 96, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 57, "name": "Al-Hadid", "nameArabic": "الحديد", "ayahCount": 29, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 58, "name": "Al-Mujadila", "nameArabic": "المجادلة", "ayahCount": 22, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 59, "name": "Al-Hashr", "nameArabic": "الحشر", "ayahCount": 24, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 60, "name": "Al-Mumtahanah", "nameArabic": "الممتحنة", "ayahCount": 13, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 61, "name": "As-Saf", "nameArabic": "الصف", "ayahCount": 14, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 62, "name": "Al-Jumu'ah", "nameArabic": "الجمعة", "ayahCount": 11, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 63, "name": "Al-Munafiqun", "nameArabic": "المنافقون", "ayahCount": 11, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 64, "name": "At-Taghabun", "nameArabic": "التغابن", "ayahCount": 18, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 65, "name": "At-Talaq", "nameArabic": "الطلاق", "ayahCount": 12, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 66, "name": "At-Tahrim", "nameArabic": "التحريم", "ayahCount": 12, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 67, "name": "Al-Mulk", "nameArabic": "الملك", "ayahCount": 30, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 68, "name": "Al-Qalam", "nameArabic": "القلم", "ayahCount": 52, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 69, "name": "Al-Haqqah", "nameArabic": "الحاقة", "ayahCount": 52, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 70, "name": "Al-Ma'arij", "nameArabic": "المعارج", "ayahCount": 44, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 71, "name": "Nuh", "nameArabic": "نوح", "ayahCount": 28, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 72, "name": "Al-Jinn", "nameArabic": "الجن", "ayahCount": 28, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 73, "name": "Al-Muzzammil", "nameArabic": "المزمل", "ayahCount": 20, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 74, "name": "Al-Muddaththir", "nameArabic": "المدثر", "ayahCount": 56, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 75, "name": "Al-Qiyamah", "nameArabic": "القيامة", "ayahCount": 40, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 76, "name": "Al-Insan", "nameArabic": "الانسان", "ayahCount": 31, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 77, "name": "Al-Mursalat", "nameArabic": "المرسلات", "ayahCount": 50, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 78, "name": "An-Naba", "nameArabic": "النبإ", "ayahCount": 40, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 79, "name": "An-Nazi'at", "nameArabic": "النازعات", "ayahCount": 46, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 80, "name": "'Abasa", "nameArabic": "عبس", "ayahCount": 42, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 81, "name": "At-Takwir", "nameArabic": "التكوير", "ayahCount": 29, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 82, "name": "Al-Infitar", "nameArabic": "الإنفطار", "ayahCount": 19, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 83, "name": "Al-Mutaffifin", "nameArabic": "المطففين", "ayahCount": 36, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 84, "name": "Al-Inshiqaq", "nameArabic": "الإنشقاق", "ayahCount": 25, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 85, "name": "Al-Buruj", "nameArabic": "البروج", "ayahCount": 22, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 86, "name": "At-Tariq", "nameArabic": "الطارق", "ayahCount": 17, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 87, "name": "Al-A'la", "nameArabic": "الأعلى", "ayahCount": 19, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 88, "name": "Al-Ghashiyah", "nameArabic": "الغاشية", "ayahCount": 26, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 89, "name": "Al-Fajr", "nameArabic": "الفجر", "ayahCount": 30, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 90, "name": "Al-Balad", "nameArabic": "البلد", "ayahCount": 20, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 91, "name": "Ash-Shams", "nameArabic": "الشمس", "ayahCount": 15, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 92, "name": "Al-Layl", "nameArabic": "الليل", "ayahCount": 21, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 93, "name": "Ad-Duhaa", "nameArabic": "الضحى", "ayahCount": 11, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 94, "name": "Ash-Sharh", "nameArabic": "الشرح", "ayahCount": 8, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 95, "name": "At-Tin", "nameArabic": "التين", "ayahCount": 8, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 96, "name": "Al-'Alaq", "nameArabic": "العلق", "ayahCount": 19, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 97, "name": "Al-Qadr", "nameArabic": "القدر", "ayahCount": 5, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 98, "name": "Al-Bayyinah", "nameArabic": "البينة", "ayahCount": 8, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 99, "name": "Az-Zalzalah", "nameArabic": "الزلزلة", "ayahCount": 8, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 100, "name": "Al-'Adiyat", "nameArabic": "العاديات", "ayahCount": 11, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 101, "name": "Al-Qari'ah", "nameArabic": "القارعة", "ayahCount": 11, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 102, "name": "At-Takathur", "nameArabic": "التكاثر", "ayahCount": 8, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 103, "name": "Al-'Asr", "nameArabic": "العصر", "ayahCount": 3, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 104, "name": "Al-Humazah", "nameArabic": "الهمزة", "ayahCount": 9, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 105, "name": "Al-Fil", "nameArabic": "الفيل", "ayahCount": 5, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 106, "name": "Quraysh", "nameArabic": "قريش", "ayahCount": 4, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 107, "name": "Al-Ma'un", "nameArabic": "الماعون", "ayahCount": 7, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 108, "name": "Al-Kawthar", "nameArabic": "الكوثر", "ayahCount": 3, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 109, "name": "Al-Kafirun", "nameArabic": "الكافرون", "ayahCount": 6, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 110, "name": "An-Nasr", "nameArabic": "النصر", "ayahCount": 3, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 111, "name": "Al-Masad", "nameArabic": "المسد", "ayahCount": 5, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 112, "name": "Al-Ikhlas", "nameArabic": "الإخلاص", "ayahCount": 4, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 113, "name": "Al-Falaq", "nameArabic": "الفلق", "ayahCount": 5, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 114, "name": "An-Nas", "nameArabic": "الناس", "ayahCount": 6, "revelationPlace": "makkah", "bismillahPre": true}]; // 114 entries: {num, name, nameArabic, ayahCount}, from QUSX (github.com/dfordev1/usxv2)
 
 // QPC glyph data: surah -> ayah -> string of PUA glyph chars (one per word
@@ -2750,6 +2940,39 @@ const pageNavEl = document.getElementById('pageNav');
 const pagePrevBtn = document.getElementById('pagePrev');
 const pageNextBtn = document.getElementById('pageNext');
 const pageLabelEl = document.getElementById('pageLabel');
+async function openMadaniPage(n){
+  const row=MADANI_PAGE_INDEX[n-1];
+  if(!row)return;
+  const [juz,surah,ayah,tail]=row;
+  currentLayout='madani-v2';
+  if(layoutSelect)layoutSelect.value=currentLayout;
+  pageViewMode='page';
+  pageViewSelect.value='page';
+  const opts={resumeSurah:surah,resumeAyah:ayah,keepPlaying:false,openPage:n,pageTailJuz:tail};
+  if(isLocalReciter()&&LOCAL_ALHADR_AVAILABLE)await loadJuz(juz,opts);
+  else await loadSurah(surah,opts);
+}
+function madaniPageUrl() {
+  const page=mushafPagesEl.querySelectorAll('.mushaf-page')[currentPageIdx];
+  if(!page||!['madani-v1','madani-v2','madani-v4-tajweed'].includes(currentLayout))return null;
+  const n=+page.dataset.pageNum;
+  if(!(n>=1&&n<=MADANI_PAGE_INDEX.length))return null;
+  const url=new URL(location.href);
+  url.pathname='/p'+n;
+  url.hash='';
+  return url;
+}
+function updateMadaniPageRoute(){
+  if(!pageRouteNumber)return;
+  const url=madaniPageUrl();
+  if(url&&url.href!==location.href)history.replaceState(history.state,'',url);
+}
+if(pageLabelEl)pageLabelEl.addEventListener('click',async()=>{
+  const url=madaniPageUrl();
+  if(!url)return;
+  try{await navigator.clipboard.writeText(url.href);xpToast('Page link copied');}
+  catch(_){history.replaceState(history.state,'',url);xpToast('Page link is in the address bar');}
+});
 if (pageViewSelect) pageViewSelect.value = pageViewMode;
 if (followScrollSelect) followScrollSelect.value = followScrollMode;
 if (grammarHoverToggle) grammarHoverToggle.checked = grammarHoverOn;
@@ -2820,7 +3043,10 @@ function showMushafPage(i) {
     // One page indicator: the pager carries page + juz; the in-page header is hidden in this mode.
     const juzText = (visible?.querySelector('.mushaf-page-header')?.textContent.match(/Juz \d+/) || [''])[0];
     pageLabelEl.textContent = 'Page ' + pageNum + (juzText ? ' · ' + juzText : '');
-    pageLabelEl.title = mushafPageCount > 1 ? (currentPageIdx + 1) + ' of ' + mushafPageCount + ' pages in this view' : '';
+    const supported=['madani-v1','madani-v2','madani-v4-tajweed'].includes(currentLayout) && +pageNum>=1 && +pageNum<=MADANI_PAGE_INDEX.length;
+    pageLabelEl.disabled=!supported;
+    pageLabelEl.title=supported?'Copy Madina page link':'Short page links are for the Madina Mushaf';
+    pageLabelEl.setAttribute('aria-label',supported?'Copy link to Madina page '+pageNum:'Page '+pageNum);
   }
   refreshPageNavButtons();
   if (pageNavEl) pageNavEl.classList.toggle('visible', pageViewMode === 'page' && mushafPageCount > 0);
@@ -2863,12 +3089,18 @@ async function goMushafPage(delta) {
   if (target >= 0 && target < mushafPageCount) {
     showMushafPage(target);
     if(audio.paused && browseMode!=='juz'){seekToFirstVerseOnVisiblePage(false);saveResumeState();}
+    updateMadaniPageRoute();
     return;
   }
   if(!audio.paused && browseMode==='juz')return;
   // Cross surah / juz boundary (Madani page 1 → 2 often means Fatiha → Baqarah).
   pageNavBusy = true;
   try {
+    if(pageRouteNumber&&currentLayout==='madani-v2'&&isLocalReciter()&&LOCAL_ALHADR_AVAILABLE){
+      const n=+mushafPagesEl.querySelectorAll('.mushaf-page')[currentPageIdx]?.dataset.pageNum+delta;
+      if(n>=1&&n<=MADANI_PAGE_INDEX.length)await openMadaniPage(n);
+      return;
+    }
     if (delta > 0) {
       if (browseMode === 'juz') {
         const next = nextLocalJuz(currentJuz || 0);
@@ -2896,6 +3128,7 @@ async function goMushafPage(delta) {
     }
   } finally {
     pageNavBusy = false;
+    updateMadaniPageRoute();
   }
 }
 
@@ -4149,9 +4382,11 @@ async function loadJuz(juzNum, opts) {
   hideInspector();
 
   try {
-    const timing = loadLocalTiming(manifest,dir,'juz',juzNum);
+    const baseTiming = loadLocalTiming(manifest,dir,'juz',juzNum);
+    const tailJuz = opts.pageTailJuz;
+    const timing = tailJuz ? Promise.all([baseTiming,loadLocalTiming(manifest,dir,'juz',tailJuz)]).then(([base,tail])=>base.concat(tail)) : baseTiming;
     const chapters = manifest.juzRefs
-      ? Promise.resolve(manifest.juzRefs[juzNum]?.map(ref=>ref[0]) || [])
+      ? Promise.resolve([juzNum,...(tailJuz?[tailJuz]:[])].flatMap(j=>manifest.juzRefs[j]?.map(ref=>ref[0]) || []))
       : timing.then(rows=>rows.map(a=>a.surah));
     const xml = chapters.then(ids=>Promise.all([...new Set(ids)].map(async sn => {
       const xmlUrl = 'https://raw.githubusercontent.com/dfordev1/usxv2/main/output/' + currentLayout + '/'
@@ -4177,6 +4412,11 @@ async function loadJuz(juzNum, opts) {
       const metaA = (parsed && parsed.ayahMeta[r.ayah]) || {};
       return buildLocalVerse(r, metaA, r.surah);
     });
+    if(tailJuz){
+      const baseCount=(await baseTiming).length;
+      if(request!==readerLoadToken)return;
+      VERSES=VERSES.filter((v,i)=>i<baseCount||v.page===opts.openPage||v.wordPages?.includes(opts.openPage));
+    }
     if(!VERSES.length)throw Error('No aligned verses available');
     currentSurah = VERSES[0].surah;
     currentVerseIdx=0;
@@ -4250,6 +4490,11 @@ function finalizeLoadPosition(opts){
     showMushafPage(Math.max(0,mushafPageCount-1));seekToFirstVerseOnVisiblePage(false);
   }else if(opts.openPage==='first'){
     showMushafPage(0);seekToFirstVerseOnVisiblePage(false);
+  }else if(Number.isInteger(opts.openPage)){
+    const pages=[...mushafPagesEl.querySelectorAll('.mushaf-page')];
+    const index=pages.findIndex(page=>+page.dataset.pageNum===opts.openPage);
+    if(index<0)throw new Error('Madina page '+opts.openPage+' is unavailable');
+    showMushafPage(index);
   }
   refreshPageNavButtons();saveResumeState();
 }
@@ -5180,7 +5425,15 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
       if(item.ar){const ar=document.createElement('span');ar.className='reader-nav-ar';ar.lang='ar';ar.textContent=item.ar;btn.append(ar);}
       const current=readerTab==='surah'?+item.key===currentSurah:readerTab==='juz'?browseMode==='juz'&&+item.key===currentJuz:item.key===readerLastLocation;
       if(current)btn.setAttribute('aria-current','true');
-      btn.onclick=()=>readerNavigate(item.key,readerTab);list.append(btn);
+      btn.onclick=()=>{
+        if(readerTab==='juz'){
+          if(innerWidth<900)readerSidebar(false);
+          openHadhrJuzAlbum(+item.key);
+        }else{
+          closeHadhrJuzAlbum(false);
+          readerNavigate(item.key,readerTab);
+        }
+      };list.append(btn);
     }
     if(!list.children.length){const note=document.createElement('p');note.className='reader-nav-help';note.textContent=readerTab==='saved'&&!readerBookmarks.length?'No saved verses yet.':'No matching results.';list.append(note);}
   }
@@ -5248,7 +5501,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
   };
   readerUI('readerShare').onclick=async()=>{
     const v=VERSES[currentVerseIdx];if(!v)return;
-    const url=new URL(location.href);url.hash=v.surah+':'+v.ayah;
+    const url=new URL(location.href);if(pageRouteNumber)url.pathname='/';url.hash=v.surah+':'+v.ayah;
     try{await navigator.clipboard.writeText(url.href);readerUI('readerNotice').textContent='Verse link copied.';}
     catch(_){history.replaceState(null,'',url);readerUI('readerNotice').textContent='Verse link is in the address bar.';}
   };
@@ -5553,6 +5806,11 @@ if(typeof ResizeObserver==='function'){
       if (reciterSelect) reciterSelect.value = RECITER_CONFIG;
       refreshReciterInfo();
     }
+    if (pageRouteNumber && !['local_alhadr','local_para'].includes(RECITER_CONFIG)) {
+      RECITER_CONFIG=LOCAL_RECITER_ID;
+      if(reciterSelect)reciterSelect.value=RECITER_CONFIG;
+      refreshReciterInfo();
+    }
     await probeLocalAlhadr();
     applyLocalAlhadrAvailability();
     if (LOCAL_ALHADR_AVAILABLE && isLocalReciter()) {
@@ -5567,7 +5825,9 @@ if(typeof ResizeObserver==='function'){
     }
     const requested = location.hash.slice(1).split(':').map(Number);
     const requestedMeta = SURAH_INDEX.find(s=>s.num===requested[0]);
-    if (requested.length===2 && requestedMeta && Number.isInteger(requested[1]) && requested[1]>=1 && requested[1]<=requestedMeta.ayahCount) {
+    if (pageRouteNumber) {
+      await openMadaniPage(pageRouteNumber);
+    } else if (requested.length===2 && requestedMeta && Number.isInteger(requested[1]) && requested[1]>=1 && requested[1]<=requestedMeta.ayahCount) {
       await readerNavigate(requested.join(':'),'saved');
     } else if (saved && saved.surah) {
       const resumeOpts = {
@@ -6147,6 +6407,76 @@ const HadhrCoverage = (() => {
   new MutationObserver(render).observe(loadStatusEl,{childList:true});
   render();
 })();
+
+
+
+const hadhrAlbum = document.getElementById('hadhrJuzAlbum');
+let hadhrAlbumJuz=0;
+function closeHadhrJuzAlbum(focus){
+  if(hadhrAlbum.hidden)return;
+  hadhrAlbum.hidden=true;
+  document.body.classList.remove('hadhr-album-open');
+  document.getElementById('hadhrShellTitle').textContent='Mushaf';
+  if(focus)document.getElementById('readerNavToggle').focus({preventScroll:true});
+  requestAnimationFrame(syncReaderChromeInsets);
+}
+async function playHadhrAlbumPart(juz,surah,start,end){
+  const status=document.getElementById('hadhrAlbumStatus');
+  document.getElementById('hadhrAlbumPlay').disabled=true;
+  hadhrAlbum.querySelectorAll('.hadhr-album-track').forEach(row=>row.disabled=true);
+  try{
+    if(browseMode!=='juz'||currentJuz!==juz) await loadJuz(juz,{resumeSurah:surah,resumeAyah:start,keepPlaying:false});
+    const idx=VERSES.findIndex(v=>v.surah===surah&&v.ayah>=start&&v.ayah<=end&&v.audio);
+    if(loadStatusEl.classList.contains('error')||idx<0)throw new Error('Audio for this passage is unavailable right now.');
+    closeHadhrJuzAlbum(false);
+    seekVerseStart(idx,true);
+    syncPageToVerse(idx,true);
+    document.getElementById('playBtn').focus({preventScroll:true});
+  }catch(e){status.textContent=e.message||'This juz could not be loaded.';}
+  finally {
+    document.getElementById('hadhrAlbumPlay').disabled=false;
+    hadhrAlbum.querySelectorAll('.hadhr-album-track').forEach(row=>row.disabled=false);
+  }
+}
+function openHadhrJuzAlbum(juz){
+  const parts=MADANI_JUZ_INDEX[juz-1];
+  if(!parts?.length)return;
+  hadhrAlbumJuz=juz;
+  const el=(id)=>document.getElementById(id);
+  el('hadhrShellTitle').textContent='Juz';
+  el('hadhrAlbumTitle').textContent='Juz '+juz;
+  el('hadhrAlbumArtNumber').textContent=juz;
+  el('hadhrAlbumReciter').textContent=RECITERS.find(row=>row[0]===RECITER_CONFIG)?.[1]||'Quran recitation';
+  el('hadhrAlbumCount').textContent=parts.length+(parts.length===1?' surah':' surahs')+' · '+parts.reduce((n,p)=>n+p[2]-p[1]+1,0)+' ayahs';
+  el('hadhrAlbumStatus').textContent='';
+  const cover=hadhrAlbum.querySelector('.hadhr-album-art');cover.dataset.tone=String((juz-1)%5);
+  const list=el('hadhrAlbumTracks');list.replaceChildren();
+  for(const [i,[surah,start,end]] of parts.entries()){
+    const meta=SURAH_INDEX.find(row=>row.num===surah);
+    const li=document.createElement('li');const row=document.createElement('button');
+    row.className='hadhr-album-track';row.type='button';
+    const spans=[i+1,meta?.name||('Surah '+surah),start===end?String(start):start+'–'+end,meta?.nameArabic||''].map(t=>{const el=document.createElement('span');el.textContent=t;return el;});
+    spans[2].setAttribute('aria-label','Ayahs '+spans[2].textContent);
+    spans[3].lang='ar';spans[3].dir='rtl';
+    row.append(...spans);li.append(row);list.append(li);
+    row.onclick=()=>playHadhrAlbumPart(juz,surah,start,end);
+  }
+  el('hadhrAlbumPlay').onclick=()=>{const [surah,start,end]=parts[0];return playHadhrAlbumPart(juz,surah,start,end);};
+  hadhrAlbum.hidden=false;
+  document.body.classList.add('hadhr-album-open');
+  scrollTo(0,0);
+  el('hadhrAlbumTitle').focus({preventScroll:true});
+}
+document.getElementById('hadhrAlbumBack').addEventListener('click',()=>closeHadhrJuzAlbum(true));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!hadhrAlbum.hidden)closeHadhrJuzAlbum(true);
+});
+reciterSelect.addEventListener('change',()=>{
+  if(!hadhrAlbum.hidden){
+    const rec=RECITERS.find(row=>row[0]===reciterSelect.value);
+    document.getElementById('hadhrAlbumReciter').textContent=rec?.[1]||'Quran recitation';
+  }
+});
 
 
 </script>

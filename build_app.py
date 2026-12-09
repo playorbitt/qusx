@@ -41,6 +41,11 @@ html = """<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>
+  if (/^\/p[1-9]\d{0,2}\/$/i.test(location.pathname)) {
+    history.replaceState(history.state,'',location.pathname.slice(0,-1)+location.search+location.hash);
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>القرآن الكريم — Follow Along</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e7c86'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='white' font-family='serif'%3E%D9%82%3C/text%3E%3C/svg%3E">
@@ -1690,6 +1695,7 @@ html = """<!DOCTYPE html>
     color:var(--text); font:17px/1 system-ui,sans-serif; cursor:pointer; box-shadow:0 2px 10px #0000002a; opacity:.8; }
   #xpImmersiveBtn { font-size:16px; }
 __HADHR_TRACKER_CSS__
+__HADHR_SHELL_CSS__
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e7c86">
@@ -1699,9 +1705,10 @@ __HADHR_TRACKER_CSS__
 
 <div id="readerHeader"><button type="button" class="reader-nav-toggle" id="readerNavToggle" aria-label="Toggle navigation" aria-controls="readerSidebar" aria-expanded="false">☰</button>
 <div class="brand">
-  <span class="brand-ar" lang="en">QUSX</span>
+  <span class="brand-ar" lang="en">Hadhr</span>
   <span class="brand-en">Quran Reader</span>
 </div>
+<span id="hadhrShellTitle">Mushaf</span>
 <div class="surah-picker">
   <div class="chrome-primary">
     <select id="browseModeSelect" title="Browse by surah or by juz" aria-label="Browse mode">
@@ -1813,11 +1820,26 @@ __HADHR_TRACKER_CSS__
 </div>
 <div id="readerShade" hidden></div>
 <aside id="readerSidebar" aria-label="Quran navigation" hidden>
+  <div class="hadhr-nav-brand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Hadhr</div>
   <h2>Navigate the Quran</h2>
-  <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true">Surah</button><button type="button" id="readerJuz" aria-pressed="false">Juz</button><button type="button" id="readerSaved" aria-pressed="false">Saved</button></div>
   <input type="search" id="readerSearch" placeholder="Search surah" aria-label="Search navigation">
+  <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Surahs</button><button type="button" id="readerJuz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg>Juz</button><button type="button" id="readerSaved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Saved</button></div>
   <nav id="readerNavList" aria-label="Reader locations"></nav>
 </aside>
+<section id="hadhrJuzAlbum" hidden aria-labelledby="hadhrAlbumTitle">
+  <button type="button" id="hadhrAlbumBack" aria-label="Back to Mushaf">&#8249; Mushaf</button>
+  <div class="hadhr-album-lead">
+    <div class="hadhr-album-art" aria-hidden="true"><span>JUZ</span><strong id="hadhrAlbumArtNumber"></strong></div>
+    <div class="hadhr-album-detail">
+      <h1 id="hadhrAlbumTitle" tabindex="-1"></h1>
+      <div id="hadhrAlbumReciter"></div>
+      <p id="hadhrAlbumCount"></p>
+      <button type="button" id="hadhrAlbumPlay">&#9654; Play Juz</button>
+    </div>
+  </div>
+  <ol id="hadhrAlbumTracks" aria-label="Surah portions in this juz"></ol>
+  <p id="hadhrAlbumStatus" role="status"></p>
+</section>
 <div id="readerModeBar" class="quiet-reader">
   <div id="juzProgressCard" aria-label="Juz progress" hidden>
     <span id="juzProgressLabel"></span>
@@ -1862,7 +1884,7 @@ __HADHR_TRACKER_CSS__
 <div class="verses" id="verses"></div>
 <div class="page-nav" id="pageNav">
   <button type="button" id="pagePrev" aria-label="Previous page">&#8249;</button>
-  <span class="page-label" id="pageLabel">Page 1</span>
+  <button class="page-label" id="pageLabel" type="button" aria-label="Copy Madina page link">Page 1</button>
   <button type="button" id="pageNext" aria-label="Next page">&#8250;</button>
 </div>
 <div class="mushaf-pages" id="mushafPages"></div>
@@ -1917,6 +1939,9 @@ __HADHR_TRACKER_CSS__
 <audio id="player" preload="metadata"></audio>
 
 <script>
+const MADANI_PAGE_INDEX = __MADANI_PAGE_INDEX_JSON__;
+const MADANI_JUZ_INDEX = __MADANI_JUZ_INDEX_JSON__;
+const pageRouteNumber = (() => { const m=location.pathname.match(/^\/p([1-9]\d{0,2})\/?$/i); return m && +m[1]<=MADANI_PAGE_INDEX.length ? +m[1] : 0; })();
 const SURAH_INDEX = __SURAH_INDEX_JSON__; // 114 entries: {num, name, nameArabic, ayahCount}, from QUSX (github.com/dfordev1/usxv2)
 
 // QPC glyph data: surah -> ayah -> string of PUA glyph chars (one per word
@@ -2760,6 +2785,39 @@ const pageNavEl = document.getElementById('pageNav');
 const pagePrevBtn = document.getElementById('pagePrev');
 const pageNextBtn = document.getElementById('pageNext');
 const pageLabelEl = document.getElementById('pageLabel');
+async function openMadaniPage(n){
+  const row=MADANI_PAGE_INDEX[n-1];
+  if(!row)return;
+  const [juz,surah,ayah,tail]=row;
+  currentLayout='madani-v2';
+  if(layoutSelect)layoutSelect.value=currentLayout;
+  pageViewMode='page';
+  pageViewSelect.value='page';
+  const opts={resumeSurah:surah,resumeAyah:ayah,keepPlaying:false,openPage:n,pageTailJuz:tail};
+  if(isLocalReciter()&&LOCAL_ALHADR_AVAILABLE)await loadJuz(juz,opts);
+  else await loadSurah(surah,opts);
+}
+function madaniPageUrl() {
+  const page=mushafPagesEl.querySelectorAll('.mushaf-page')[currentPageIdx];
+  if(!page||!['madani-v1','madani-v2','madani-v4-tajweed'].includes(currentLayout))return null;
+  const n=+page.dataset.pageNum;
+  if(!(n>=1&&n<=MADANI_PAGE_INDEX.length))return null;
+  const url=new URL(location.href);
+  url.pathname='/p'+n;
+  url.hash='';
+  return url;
+}
+function updateMadaniPageRoute(){
+  if(!pageRouteNumber)return;
+  const url=madaniPageUrl();
+  if(url&&url.href!==location.href)history.replaceState(history.state,'',url);
+}
+if(pageLabelEl)pageLabelEl.addEventListener('click',async()=>{
+  const url=madaniPageUrl();
+  if(!url)return;
+  try{await navigator.clipboard.writeText(url.href);xpToast('Page link copied');}
+  catch(_){history.replaceState(history.state,'',url);xpToast('Page link is in the address bar');}
+});
 if (pageViewSelect) pageViewSelect.value = pageViewMode;
 if (followScrollSelect) followScrollSelect.value = followScrollMode;
 if (grammarHoverToggle) grammarHoverToggle.checked = grammarHoverOn;
@@ -2830,7 +2888,10 @@ function showMushafPage(i) {
     // One page indicator: the pager carries page + juz; the in-page header is hidden in this mode.
     const juzText = (visible?.querySelector('.mushaf-page-header')?.textContent.match(/Juz \d+/) || [''])[0];
     pageLabelEl.textContent = 'Page ' + pageNum + (juzText ? ' · ' + juzText : '');
-    pageLabelEl.title = mushafPageCount > 1 ? (currentPageIdx + 1) + ' of ' + mushafPageCount + ' pages in this view' : '';
+    const supported=['madani-v1','madani-v2','madani-v4-tajweed'].includes(currentLayout) && +pageNum>=1 && +pageNum<=MADANI_PAGE_INDEX.length;
+    pageLabelEl.disabled=!supported;
+    pageLabelEl.title=supported?'Copy Madina page link':'Short page links are for the Madina Mushaf';
+    pageLabelEl.setAttribute('aria-label',supported?'Copy link to Madina page '+pageNum:'Page '+pageNum);
   }
   refreshPageNavButtons();
   if (pageNavEl) pageNavEl.classList.toggle('visible', pageViewMode === 'page' && mushafPageCount > 0);
@@ -2873,12 +2934,18 @@ async function goMushafPage(delta) {
   if (target >= 0 && target < mushafPageCount) {
     showMushafPage(target);
     if(audio.paused && browseMode!=='juz'){seekToFirstVerseOnVisiblePage(false);saveResumeState();}
+    updateMadaniPageRoute();
     return;
   }
   if(!audio.paused && browseMode==='juz')return;
   // Cross surah / juz boundary (Madani page 1 → 2 often means Fatiha → Baqarah).
   pageNavBusy = true;
   try {
+    if(pageRouteNumber&&currentLayout==='madani-v2'&&isLocalReciter()&&LOCAL_ALHADR_AVAILABLE){
+      const n=+mushafPagesEl.querySelectorAll('.mushaf-page')[currentPageIdx]?.dataset.pageNum+delta;
+      if(n>=1&&n<=MADANI_PAGE_INDEX.length)await openMadaniPage(n);
+      return;
+    }
     if (delta > 0) {
       if (browseMode === 'juz') {
         const next = nextLocalJuz(currentJuz || 0);
@@ -2906,6 +2973,7 @@ async function goMushafPage(delta) {
     }
   } finally {
     pageNavBusy = false;
+    updateMadaniPageRoute();
   }
 }
 
@@ -4159,9 +4227,11 @@ async function loadJuz(juzNum, opts) {
   hideInspector();
 
   try {
-    const timing = loadLocalTiming(manifest,dir,'juz',juzNum);
+    const baseTiming = loadLocalTiming(manifest,dir,'juz',juzNum);
+    const tailJuz = opts.pageTailJuz;
+    const timing = tailJuz ? Promise.all([baseTiming,loadLocalTiming(manifest,dir,'juz',tailJuz)]).then(([base,tail])=>base.concat(tail)) : baseTiming;
     const chapters = manifest.juzRefs
-      ? Promise.resolve(manifest.juzRefs[juzNum]?.map(ref=>ref[0]) || [])
+      ? Promise.resolve([juzNum,...(tailJuz?[tailJuz]:[])].flatMap(j=>manifest.juzRefs[j]?.map(ref=>ref[0]) || []))
       : timing.then(rows=>rows.map(a=>a.surah));
     const xml = chapters.then(ids=>Promise.all([...new Set(ids)].map(async sn => {
       const xmlUrl = 'https://raw.githubusercontent.com/dfordev1/usxv2/main/output/' + currentLayout + '/'
@@ -4187,6 +4257,11 @@ async function loadJuz(juzNum, opts) {
       const metaA = (parsed && parsed.ayahMeta[r.ayah]) || {};
       return buildLocalVerse(r, metaA, r.surah);
     });
+    if(tailJuz){
+      const baseCount=(await baseTiming).length;
+      if(request!==readerLoadToken)return;
+      VERSES=VERSES.filter((v,i)=>i<baseCount||v.page===opts.openPage||v.wordPages?.includes(opts.openPage));
+    }
     if(!VERSES.length)throw Error('No aligned verses available');
     currentSurah = VERSES[0].surah;
     currentVerseIdx=0;
@@ -4260,6 +4335,11 @@ function finalizeLoadPosition(opts){
     showMushafPage(Math.max(0,mushafPageCount-1));seekToFirstVerseOnVisiblePage(false);
   }else if(opts.openPage==='first'){
     showMushafPage(0);seekToFirstVerseOnVisiblePage(false);
+  }else if(Number.isInteger(opts.openPage)){
+    const pages=[...mushafPagesEl.querySelectorAll('.mushaf-page')];
+    const index=pages.findIndex(page=>+page.dataset.pageNum===opts.openPage);
+    if(index<0)throw new Error('Madina page '+opts.openPage+' is unavailable');
+    showMushafPage(index);
   }
   refreshPageNavButtons();saveResumeState();
 }
@@ -5190,7 +5270,15 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
       if(item.ar){const ar=document.createElement('span');ar.className='reader-nav-ar';ar.lang='ar';ar.textContent=item.ar;btn.append(ar);}
       const current=readerTab==='surah'?+item.key===currentSurah:readerTab==='juz'?browseMode==='juz'&&+item.key===currentJuz:item.key===readerLastLocation;
       if(current)btn.setAttribute('aria-current','true');
-      btn.onclick=()=>readerNavigate(item.key,readerTab);list.append(btn);
+      btn.onclick=()=>{
+        if(readerTab==='juz'){
+          if(innerWidth<900)readerSidebar(false);
+          openHadhrJuzAlbum(+item.key);
+        }else{
+          closeHadhrJuzAlbum(false);
+          readerNavigate(item.key,readerTab);
+        }
+      };list.append(btn);
     }
     if(!list.children.length){const note=document.createElement('p');note.className='reader-nav-help';note.textContent=readerTab==='saved'&&!readerBookmarks.length?'No saved verses yet.':'No matching results.';list.append(note);}
   }
@@ -5258,7 +5346,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
   };
   readerUI('readerShare').onclick=async()=>{
     const v=VERSES[currentVerseIdx];if(!v)return;
-    const url=new URL(location.href);url.hash=v.surah+':'+v.ayah;
+    const url=new URL(location.href);if(pageRouteNumber)url.pathname='/';url.hash=v.surah+':'+v.ayah;
     try{await navigator.clipboard.writeText(url.href);readerUI('readerNotice').textContent='Verse link copied.';}
     catch(_){history.replaceState(null,'',url);readerUI('readerNotice').textContent='Verse link is in the address bar.';}
   };
@@ -5563,6 +5651,11 @@ if(typeof ResizeObserver==='function'){
       if (reciterSelect) reciterSelect.value = RECITER_CONFIG;
       refreshReciterInfo();
     }
+    if (pageRouteNumber && !['local_alhadr','local_para'].includes(RECITER_CONFIG)) {
+      RECITER_CONFIG=LOCAL_RECITER_ID;
+      if(reciterSelect)reciterSelect.value=RECITER_CONFIG;
+      refreshReciterInfo();
+    }
     await probeLocalAlhadr();
     applyLocalAlhadrAvailability();
     if (LOCAL_ALHADR_AVAILABLE && isLocalReciter()) {
@@ -5577,7 +5670,9 @@ if(typeof ResizeObserver==='function'){
     }
     const requested = location.hash.slice(1).split(':').map(Number);
     const requestedMeta = SURAH_INDEX.find(s=>s.num===requested[0]);
-    if (requested.length===2 && requestedMeta && Number.isInteger(requested[1]) && requested[1]>=1 && requested[1]<=requestedMeta.ayahCount) {
+    if (pageRouteNumber) {
+      await openMadaniPage(pageRouteNumber);
+    } else if (requested.length===2 && requestedMeta && Number.isInteger(requested[1]) && requested[1]>=1 && requested[1]<=requestedMeta.ayahCount) {
       await readerNavigate(requested.join(':'),'saved');
     } else if (saved && saved.surah) {
       const resumeOpts = {
@@ -5954,14 +6049,19 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 __HADHR_TRACKER_JS__
+__HADHR_ALBUM_JS__
 </script>
 </body>
 </html>
 """
 
 html = html.replace('__HADHR_TRACKER_CSS__', open(os.path.join(_DIR, 'hadhr_tracker.css'), encoding='utf-8').read())
+html = html.replace('__HADHR_SHELL_CSS__', open(os.path.join(_DIR, 'hadhr_shell.css'), encoding='utf-8').read())
 html = html.replace('__HADHR_TRACKER_JS__', open(os.path.join(_DIR, 'hadhr_tracker.js'), encoding='utf-8').read())
+html = html.replace('__HADHR_ALBUM_JS__', open(os.path.join(_DIR, 'hadhr_album.js'), encoding='utf-8').read())
 html = html.replace('__SURAH_INDEX_JSON__', surah_index_json)
+html = html.replace('__MADANI_PAGE_INDEX_JSON__', open(os.path.join(_DIR, 'madani_page_index.json'), encoding='utf-8').read().strip())
+html = html.replace('__MADANI_JUZ_INDEX_JSON__', open(os.path.join(_DIR, 'madani_juz_index.json'), encoding='utf-8').read().strip())
 html = html.replace('__GLYPH_V2_JSON__', glyph_v2_json)
 html = html.replace('__GLYPH_V1_JSON__', glyph_v1_json)
 html = html.replace('__RECITERS_JSON__', reciters_json)
