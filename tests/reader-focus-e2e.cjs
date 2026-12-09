@@ -37,7 +37,7 @@ const fs=require('node:fs'),a=require('node:assert/strict'),path=require('node:p
   await press(loc('readerNavToggle'));await press(loc('readerJuz'));await press(p.locator('#readerNavList button').first());
   a.equal(await loc('readerSidebar').isVisible(),false);
   a.equal(await loc('hadhrAlbumTitle').innerText(),'Juz 1');
-  const rows=p.locator('#hadhrAlbumTracks button');a.equal(await rows.count(),2);a.match(await rows.last().innerText(),/1-141/);
+  const rows=p.locator('#hadhrAlbumTracks button');a.equal(await rows.count(),2);a.match(await rows.last().innerText(),/1[\u2013-]141/);
   await press(rows.last());
   await p.waitForFunction(()=>document.getElementById('hadhrJuzAlbum').hidden&&document.querySelector('.mushaf-page.is-visible')?.dataset.pageNum==='2'&&!document.getElementById('player').paused,null,{timeout:20000});
   a.deepEqual(errors,[]);
