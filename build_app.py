@@ -1834,7 +1834,7 @@ __HADHR_TRACKER_CSS__
       </div></details>
     </div>
   </div>
-  <div class="view-switch" id="viewSwitch" role="group" aria-label="View"><button type="button" data-view="read" aria-pressed="false" title="Uninterrupted Quran reading">Read</button><button type="button" data-view="follow" aria-pressed="false" title="Follow the recitation word by word">Follow</button><button type="button" data-view="explore" aria-pressed="false" title="Tap a word to study it">Explore</button><button type="button" data-view="translate" aria-pressed="false" title="Verse by verse with translation">Translate</button></div><div class="reader-mode-switch legacy-view" role="group" aria-label="Reading view"><button type="button" id="readerTranslationMode" aria-pressed="true">Translation</button><button type="button" id="readerReadingMode" aria-pressed="false">Reading</button></div><div class="reader-mode-tools"><button type="button" id="readerGlossToggle" aria-pressed="false">Word meanings</button><select id="readerGlossLanguage" aria-label="Spoken meaning language" hidden><option value="en">English</option><option value="hi">Hindi</option></select><button type="button" id="readerQuickSettings" aria-label="Reader settings">⚙</button><div class="mode-toggle experience-toggle legacy-view" aria-label="Reading experience">
+  <div class="view-switch" id="viewSwitch" role="group" aria-label="View"><button type="button" data-view="read" aria-pressed="false" title="Uninterrupted Quran reading">Read</button><button type="button" data-view="follow" aria-pressed="false" title="Follow the recitation word by word">Follow</button><button type="button" data-view="explore" aria-pressed="false" title="Tap a word to study it">Explore</button><button type="button" data-view="translate" aria-pressed="false" title="Verse by verse with translation">Translate</button></div><div class="reader-mode-switch legacy-view" role="group" aria-label="Reading view"><button type="button" id="readerTranslationMode" aria-pressed="false">Translation</button><button type="button" id="readerReadingMode" aria-pressed="true">Reading</button></div><div class="reader-mode-tools"><button type="button" id="readerGlossToggle" aria-pressed="false">Word meanings</button><select id="readerGlossLanguage" aria-label="Spoken meaning language" hidden><option value="en">English</option><option value="hi">Hindi</option></select><button type="button" id="readerQuickSettings" aria-label="Reader settings">⚙</button><div class="mode-toggle experience-toggle legacy-view" aria-label="Reading experience">
     <button id="experienceRead" class="on" title="Uninterrupted Quran reading">Read</button>
     <button id="experienceFollow" title="Follow the recitation">Follow</button>
     <button id="experienceExplore" title="Tap and study individual words">Explore</button>
@@ -2481,7 +2481,8 @@ function textFontIsNastaleeq() {
 }
 
 let mode = 'letter'; // internal renderer: 'letter' | 'word' | 'mushaf'
-let readerPresentation=localStorage.getItem('qusx-presentation-v2')==='reading'?'reading':'translation';
+// Hadhr opens as a Mushaf. Translation is an on-demand study view, never a startup preference.
+let readerPresentation='reading';
 let readerGlossEnabled=false, readerGlossLanguage='en';
 const readerLetterRanges=new WeakMap();
 let experience = localStorage.getItem('quran-experience') || 'read';
@@ -5356,8 +5357,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
   }
   function readerSwitchPresentation(value){
     readerPresentation=value==='reading'?'reading':'translation';
-    try{localStorage.setItem('qusx-presentation-v2',readerPresentation);}catch(_){}
-    document.body.classList.toggle('reader-translation',readerPresentation==='translation');
+      document.body.classList.toggle('reader-translation',readerPresentation==='translation');
     readerUI('readerTranslationMode').setAttribute('aria-pressed',String(readerPresentation==='translation'));
     readerUI('readerReadingMode').setAttribute('aria-pressed',String(readerPresentation==='reading'));
     readerUI('readerGlossToggle').hidden=readerPresentation!=='translation';

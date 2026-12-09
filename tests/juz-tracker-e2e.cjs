@@ -50,8 +50,13 @@ const server=http.createServer((req,res)=>{
   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   const errs=[];page.on('pageerror',e=>errs.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+'/?pack=local_alhadr';
+  await page.addInitScript(()=>localStorage.setItem('qusx-presentation-v2','translation'));
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>LOCAL_MANIFEST?.tracks.length&&VERSES.length&&!readerLoading,{},{timeout:30000});
+  assert.equal(await page.evaluate(()=>readerPresentation),'reading');
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('reader-translation')),false);
+  assert(await page.locator('.mushaf-page').count()>0);
+  console.log('PASS Mushaf opens despite an old translation preference');
   await page.locator('#juzProgressContinue').click();
   await page.waitForFunction(()=>browseMode==='juz'&&VERSES.length>100&&!readerLoading&&audio.currentTime>17.7&&!audio.paused,{},{timeout:30000});
   await page.waitForFunction(()=>audio.currentTime>20.5);
@@ -68,6 +73,7 @@ const server=http.createServer((req,res)=>{
   console.log('PASS actual Chrome playback, forward skip, and persisted resume');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>LOCAL_MANIFEST?.tracks.length&&VERSES.length&&!readerLoading,{},{timeout:30000});
+  assert.equal(await page.evaluate(()=>readerPresentation),'reading');
   await page.locator('#juzProgressContinue').click();
   await page.waitForFunction(expected=>Math.abs(audio.currentTime-expected)<0.95&&!audio.paused&&!pendingAudioSeek,before.resume.at,{timeout:15000});
   const state=await page.evaluate(async()=>{
