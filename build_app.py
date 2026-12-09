@@ -1689,6 +1689,7 @@ html = """<!DOCTYPE html>
   .xp-immersive-bar button { width:42px; height:42px; border-radius:50%; border:1px solid var(--border); background:color-mix(in srgb, var(--surface, var(--bg)) 88%, transparent);
     color:var(--text); font:17px/1 system-ui,sans-serif; cursor:pointer; box-shadow:0 2px 10px #0000002a; opacity:.8; }
   #xpImmersiveBtn { font-size:16px; }
+__HADHR_TRACKER_CSS__
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e7c86">
@@ -1713,7 +1714,7 @@ html = """<!DOCTYPE html>
     <button type="button" class="chrome-icon-btn chrome-more-btn" id="chromeMoreBtn" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="chromeMore">&#9881;</button>
     <button type="button" class="chrome-icon-btn theme-toggle" id="themeToggle" title="Toggle light/dark" aria-label="Toggle light/dark theme">&#9789;</button>
   </div>
-  <div class="chrome-more" id="chromeMore" hidden><h2 class="reader-settings-heading">Reading settings</h2>
+  <div class="chrome-more" id="chromeMore" hidden><h2 class="reader-settings-heading">Reading settings</h2><details id="readerStudyTools" class="settings-advanced"><summary>Study tools</summary></details>
     <div class="chrome-more-row">
       <label for="reciterSelect">Reciter</label>
       <select id="reciterSelect"></select>
@@ -1817,7 +1818,23 @@ html = """<!DOCTYPE html>
   <input type="search" id="readerSearch" placeholder="Search surah" aria-label="Search navigation">
   <nav id="readerNavList" aria-label="Reader locations"></nav>
 </aside>
-<div id="readerModeBar"><div class="view-switch" id="viewSwitch" role="group" aria-label="View"><button type="button" data-view="read" aria-pressed="false" title="Uninterrupted Quran reading">Read</button><button type="button" data-view="follow" aria-pressed="false" title="Follow the recitation word by word">Follow</button><button type="button" data-view="explore" aria-pressed="false" title="Tap a word to study it">Explore</button><button type="button" data-view="translate" aria-pressed="false" title="Verse by verse with translation">Translate</button></div><div class="reader-mode-switch legacy-view" role="group" aria-label="Reading view"><button type="button" id="readerTranslationMode" aria-pressed="true">Translation</button><button type="button" id="readerReadingMode" aria-pressed="false">Reading</button></div><div class="reader-mode-tools"><button type="button" id="readerGlossToggle" aria-pressed="false">Word meanings</button><select id="readerGlossLanguage" aria-label="Spoken meaning language" hidden><option value="en">English</option><option value="hi">Hindi</option></select><button type="button" id="readerQuickSettings" aria-label="Reader settings">⚙</button><div class="mode-toggle experience-toggle legacy-view" aria-label="Reading experience">
+<div id="readerModeBar" class="quiet-reader">
+  <div id="juzProgressCard" aria-label="Juz progress" hidden>
+    <span id="juzProgressLabel"></span>
+    <div class="juz-progress-actions">
+      <button type="button" id="juzProgressContinue">Continue</button>
+      <button type="button" id="juzProgressGap" hidden>Play missed passage</button>
+      <details id="juzProgressOverview"><summary>Progress</summary><div id="juzProgressPanel">
+        <div id="juzProgressSummary"></div><div id="juzProgressList"></div>
+        <button type="button" id="juzProgressRead">Mark current ayah read</button>
+        <button type="button" id="juzProgressExport">Export</button>
+        <button type="button" id="juzProgressImport">Import</button>
+        <input id="juzProgressFile" type="file" accept="application/json,.json" hidden>
+        <p id="juzProgressStatus" role="status"></p>
+      </div></details>
+    </div>
+  </div>
+  <div class="view-switch" id="viewSwitch" role="group" aria-label="View"><button type="button" data-view="read" aria-pressed="false" title="Uninterrupted Quran reading">Read</button><button type="button" data-view="follow" aria-pressed="false" title="Follow the recitation word by word">Follow</button><button type="button" data-view="explore" aria-pressed="false" title="Tap a word to study it">Explore</button><button type="button" data-view="translate" aria-pressed="false" title="Verse by verse with translation">Translate</button></div><div class="reader-mode-switch legacy-view" role="group" aria-label="Reading view"><button type="button" id="readerTranslationMode" aria-pressed="true">Translation</button><button type="button" id="readerReadingMode" aria-pressed="false">Reading</button></div><div class="reader-mode-tools"><button type="button" id="readerGlossToggle" aria-pressed="false">Word meanings</button><select id="readerGlossLanguage" aria-label="Spoken meaning language" hidden><option value="en">English</option><option value="hi">Hindi</option></select><button type="button" id="readerQuickSettings" aria-label="Reader settings">⚙</button><div class="mode-toggle experience-toggle legacy-view" aria-label="Reading experience">
     <button id="experienceRead" class="on" title="Uninterrupted Quran reading">Read</button>
     <button id="experienceFollow" title="Follow the recitation">Follow</button>
     <button id="experienceExplore" title="Tap and study individual words">Explore</button>
@@ -1873,7 +1890,7 @@ html = """<!DOCTYPE html>
       </div>
     </div>
     <button class="transport-btn" id="prevAyahBtn" title="Previous ayah" aria-label="Previous ayah">&#8249;</button>
-    <button class="play-btn" id="playBtn" aria-label="Play">&#9658;</button>
+    <button class="play-btn" id="playBtn" aria-label="Play">&#9658;</button><button type="button" id="juzFollowToggle" aria-pressed="false">Follow</button>
     <button class="transport-btn" id="nextAyahBtn" title="Next ayah" aria-label="Next ayah">&#8250;</button>
     <select id="speedSelect" class="speed-select" title="Playback speed" aria-label="Playback speed">
       <option value="0.75">0.75×</option>
@@ -1897,7 +1914,7 @@ html = """<!DOCTYPE html>
 
 <div class="credit">Open timings &amp; audio · <a href="https://github.com/Wider-Community/quranic-universal-audio" target="_blank">QUA</a> · <a href="https://github.com/dfordev1/usxv2" target="_blank">QUSX</a> · Hafs &#39;an &#39;Asim</div>
 
-<audio id="player" preload="auto"></audio>
+<audio id="player" preload="metadata"></audio>
 
 <script>
 const SURAH_INDEX = __SURAH_INDEX_JSON__; // 114 entries: {num, name, nameArabic, ayahCount}, from QUSX (github.com/dfordev1/usxv2)
@@ -2233,7 +2250,7 @@ function seekToWordMs(absMs,verseIdx,autoplay){
   const token=audioSeekToken,request={token,verse:v,idx:verseIdx,ms:absMs,autoplay:!!autoplay};
   pendingAudioSeek=request;
   currentVerseIdx=verseIdx;lastScrollKey='';clearHighlights();
-  refreshScrubber(verseIdx);refreshInfoBar(verseIdx);syncPageToVerse(verseIdx);
+  refreshScrubber(verseIdx);refreshInfoBar(verseIdx);syncPageToVerse(verseIdx,true);
   const ready=audioIsReadyFor(v.audio);
   audio.pause();
   const current=()=>pendingAudioSeek===request&&audioSeekToken===token&&VERSES[verseIdx]===v;
@@ -2261,7 +2278,7 @@ function seekToWordMs(absMs,verseIdx,autoplay){
     if(Math.abs(audio.currentTime-absMs/1000)>.075)return;
     cleanup();pendingAudioSeek=null;currentVerseIdx=verseIdx;
     loadStatusEl.classList.remove('error');
-    refreshScrubber(verseIdx);refreshInfoBar(verseIdx);syncPageToVerse(verseIdx);
+    refreshScrubber(verseIdx);refreshInfoBar(verseIdx);syncPageToVerse(verseIdx,true);
     scrollToPlayback(verseIdx,true);updateHighlight();
     if(request.autoplay)audio.play().catch(()=>{if(audioSeekToken!==token)return;cancelTapWordStop();loadStatusEl.textContent='Tap Play to continue recitation.';});
     saveResumeState();
@@ -2731,10 +2748,10 @@ async function goMushafPage(delta) {
   const target = currentPageIdx + delta;
   if (target >= 0 && target < mushafPageCount) {
     showMushafPage(target);
-    seekToFirstVerseOnVisiblePage(false);
-    saveResumeState();
+    if(audio.paused && browseMode!=='juz'){seekToFirstVerseOnVisiblePage(false);saveResumeState();}
     return;
   }
+  if(!audio.paused && browseMode==='juz')return;
   // Cross surah / juz boundary (Madani page 1 → 2 often means Fatiha → Baqarah).
   pageNavBusy = true;
   try {
@@ -2787,7 +2804,8 @@ function readerActiveWordForVerse(v){
   if(v.audio!==currentAudioKey||!readerAudioMatches(v.audio))return null;
   return activeWordAtMs(v,readerHighlightTimeMs());
 }
-function syncPageToVerse(idx){
+function syncPageToVerse(idx, explicit=false){
+  if(!explicit)return;
   if(readerPresentation==='translation'||pageViewMode!=='page')return;
   const v=VERSES[idx];if(!v)return;
   const pi=pageIndexForVerse(idx,readerActiveWordForVerse(v));
@@ -2900,6 +2918,7 @@ function refreshReciterInfo() {
   infoAvatar.textContent = reciterInitials(name);
 }
 reciterSelect.addEventListener('change', async () => {
+  const switchFrom=VERSES[currentVerseIdx];
   saveResumeState(); // keep the outgoing reciter's own position before switching
   RECITER_CONFIG = reciterSelect.value;
   refreshReciterInfo();
@@ -2918,7 +2937,7 @@ reciterSelect.addEventListener('change', async () => {
       // Prefer Fatiha (always in juz 1 pack); else first available local surah.
       const want = LOCAL_MANIFEST.surahNumbers.includes(currentSurah) ? currentSurah : LOCAL_MANIFEST.surahNumbers[0];
       surahSelect.value = String(want);
-      if (browseMode === 'juz') await loadJuz(currentJuz || LOCAL_MANIFEST.tracks[0].juz);
+      if (browseMode === 'juz') await loadJuz(currentJuz || LOCAL_MANIFEST.tracks[0].juz, {resumeSurah:switchFrom?.surah,resumeAyah:switchFrom?.ayah});
       else await loadSurah(want);
     } catch (err) {
       LOCAL_ALHADR_AVAILABLE = false;
@@ -4409,7 +4428,6 @@ function jumpToVerse(idx, autoplay=true) {
 function scrollToPlayback(idx, force) {
   const v = VERSES[idx];
   if (!v) return;
-  syncPageToVerse(idx);
   if(readerPresentation==='translation' && audio.paused && !force)return;
   if(readerPresentation==='translation' && force && idx===0 && audio.paused){window.scrollTo({top:0,behavior:'auto'});return;}
   if (!force && followScrollMode === 'off') return;
@@ -4479,7 +4497,8 @@ function readerAdvancePlayback(ended){
     return;
   }
   if(isLocalReciter()){
-    const available=browseMode==='juz'?nextLocalJuz(currentJuz||0):nextLocalSurah(currentSurah);
+    if(browseMode==='juz'){if(ended)audio.pause();return;}
+    const available=nextLocalSurah(currentSurah);
     if(available==null){audio.pause();return;}
     audio.pause();
     advanceToNextLocalSurah();
@@ -5762,7 +5781,13 @@ document.addEventListener('keydown', e => {
 (function () {
   const actions = document.querySelector('#readerHeading .reader-actions');
   const bar = document.getElementById('readerModeBar');
-  if (actions && bar) bar.append(actions);
+  const study=document.getElementById('readerStudyTools');
+  const views=document.getElementById('viewSwitch'), tools=bar?.querySelector('.reader-mode-tools');
+  if(study){
+    if(views)study.append(views);
+    if(tools)study.append(tools);
+    if(actions)study.append(actions);
+  }
   const theme = document.getElementById('themeToggle'), panel = document.getElementById('chromeMore');
   if (theme && panel) {
     const row = document.createElement('div'); row.className = 'chrome-more-row';
@@ -5821,11 +5846,14 @@ if ('mediaSession' in navigator) {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+__HADHR_TRACKER_JS__
 </script>
 </body>
 </html>
 """
 
+html = html.replace('__HADHR_TRACKER_CSS__', open(os.path.join(_DIR, 'hadhr_tracker.css'), encoding='utf-8').read())
+html = html.replace('__HADHR_TRACKER_JS__', open(os.path.join(_DIR, 'hadhr_tracker.js'), encoding='utf-8').read())
 html = html.replace('__SURAH_INDEX_JSON__', surah_index_json)
 html = html.replace('__GLYPH_V2_JSON__', glyph_v2_json)
 html = html.replace('__GLYPH_V1_JSON__', glyph_v1_json)
