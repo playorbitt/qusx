@@ -148,3 +148,34 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   }
   .controls .controls-row{max-width:420px}
 }
+
+/* Reader-sized audio dock, modeled on the reference site's title and timeline. */
+.controls{left:0!important;right:0;bottom:0;transform:none!important;width:auto!important;
+  border-width:1px 0 0;border-radius:0;background:var(--bg);box-shadow:none;
+  backdrop-filter:none;padding:8px 16px calc(7px + env(safe-area-inset-bottom,0px))!important}
+.controls .controls-row{max-width:1040px;grid-template-columns:44px 52px 44px minmax(12px,1fr) 42px minmax(100px,400px) 42px minmax(12px,1fr) 44px 58px 44px!important;
+  grid-template-areas:"back play ahead . name name name . speed follow menu" "back play ahead . start seek end . speed follow menu"!important}
+#recordingIdentity{grid-area:name;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;text-align:center;min-width:0;line-height:1.15;padding:2px 0;color:var(--text);white-space:nowrap}
+#recordingName{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#recordingJuz{font-size:12px;color:var(--text-muted)}
+#recordingJuz:not([hidden])::before{content:"·";display:inline-block;margin-inline-end:7px}
+.controls .hadhr-skip,.controls #playerSpeedBtn{border:0;background:none;color:var(--text);cursor:pointer;justify-self:center;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:10px;font:650 13px system-ui,sans-serif}
+.controls .hadhr-skip svg{width:23px;height:23px;pointer-events:none}
+#skipBack10{grid-area:back}#skipForward10{grid-area:ahead}#playerSpeedBtn{grid-area:speed}
+.controls :is(.hadhr-skip,#playerSpeedBtn,#playBtn,#xpMenuBtn):hover{background:var(--surface-2)}
+.controls #playBtn{width:48px!important;height:48px!important;font-size:24px!important}
+.controls #juzFollowToggle{justify-self:center}
+.controls .time{font-size:11px}
+.hadhr-ayah-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-block:5px 7px;border-bottom:1px solid var(--border)}
+.hadhr-ayah-actions button{grid-area:auto!important;min-height:40px;color:var(--text);background:var(--surface-2);border:0;border-radius:8px;font:600 13px system-ui,sans-serif;cursor:pointer}
+#recordingCredits p{margin:7px 0;color:var(--text-muted);font-size:13px}
+#recordingCredits a{color:var(--hadhr-action)}
+@media(max-width:760px){
+  .controls{padding:3px 8px calc(5px + env(safe-area-inset-bottom,0px))!important}
+  .controls .controls-row{max-width:530px;grid-template-columns:minmax(51px,1fr) minmax(0,0.6fr) 44px 48px 44px minmax(0,0.6fr) 36px 38px!important;
+    grid-template-areas:"name name name name name name name name" "follow . back play ahead . speed menu" "start seek seek seek seek seek seek end"!important}
+  #recordingIdentity{min-height:19px}
+  .controls #playerSpeedBtn{width:36px}
+  .controls #xpMenuBtn{width:38px!important}
+  .controls #juzFollowToggle{justify-self:start}
+}
