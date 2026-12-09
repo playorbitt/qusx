@@ -24,6 +24,8 @@
 
 #readerStudyTools .legacy-view{display:none!important}
 
-.mushaf-page[data-font-pending]{position:relative}
-.mushaf-page[data-font-pending] .mushaf-text{visibility:hidden}
-.mushaf-font-placeholder{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--text-muted);font:inherit;font-size:14px}
+
+/* Don't flash a different script while the printed page is loading. */
+.mushaf-font-status{color:var(--text-muted);font:13px/1.4 system-ui,sans-serif;text-align:center;padding:10px 12px}
+.mushaf-font-placeholder{min-height:35vh;display:grid;place-items:center}
+.mushaf-page:has(> .mushaf-font-placeholder) > .mushaf-text{display:none}

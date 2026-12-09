@@ -1958,32 +1958,40 @@ async function ensurePageFont(edition,page){
   if(failedPageFonts.has(key))return false;
   if(loadingPageFonts.has(key))return loadingPageFonts.get(key);
   const job=(async()=>{
-    let timer;
     try{
       const font=new FontFace(QCF_FAMILY_PREFIX[edition]+page,'url('+QCF_FONT_URL[edition](page)+')');
-      const ready=await Promise.race([font.load().then(()=>true),new Promise(done=>{timer=setTimeout(()=>done(false),2500);})]);
-      if(!ready){failedPageFonts.add(key);return false;}
+      await font.load();
       document.fonts.add(font);loadedPageFonts.add(key);
       return true;
     }catch(_){failedPageFonts.add(key);return false;}
-    finally{clearTimeout(timer);}
   })();
   loadingPageFonts.set(key,job);
   try{return await job;}finally{loadingPageFonts.delete(key);}
 }
 
-// Show the finished typesetting, or settle on readable Arabic if the font fails.
+// A late font can still replace the readable fallback.
+function mushafFallbackNotice(page, message) {
+  page.removeAttribute('aria-busy');
+  const notice=page.querySelector('.mushaf-font-status');
+  if(notice){
+    notice.classList.remove('mushaf-font-placeholder');
+    notice.textContent=message;
+  }
+  requestAnimationFrame(markShortMushafLines);
+}
 function watchMushafPageFont(page) {
   if(!page?.dataset.fontPending||page.dataset.fontWaiting)return;
   page.dataset.fontWaiting='true';
+  const grace=setTimeout(()=>{
+    if(page.isConnected)mushafFallbackNotice(page,'Showing readable Arabic while the Madani font loads.');
+  },4000);
   ensurePageFont(page.dataset.fontPending,+page.dataset.pageNum).then(ready=>{
+    clearTimeout(grace);
     if(!page.isConnected)return;
     delete page.dataset.fontWaiting;
     if(!ready){
       delete page.dataset.fontPending;
-      page.removeAttribute('aria-busy');
-      page.querySelector('.mushaf-font-placeholder')?.remove();
-      requestAnimationFrame(markShortMushafLines);
+      mushafFallbackNotice(page,'Madani font unavailable. Showing readable Arabic.');
       return;
     }
     if(!page.classList.contains('is-visible')||mushafFontRepaint)return;
@@ -2616,13 +2624,14 @@ let readerPresentation='reading';
 let readerGlossEnabled=false, readerGlossLanguage='en';
 const readerLetterRanges=new WeakMap();
 let experience = localStorage.getItem('quran-experience') || 'read';
+if (pageRouteNumber && experience==='explore') experience='read';
 if (!['read', 'follow', 'explore'].includes(experience)) experience = 'read';
-let readingStyle = localStorage.getItem('quran-reading-style') || 'authentic';
+let readingStyle = pageRouteNumber ? 'authentic' : (localStorage.getItem('quran-reading-style') || 'authentic');
 if (!['authentic', 'reflow'].includes(readingStyle)) readingStyle = 'authentic';
 let followPreference = localStorage.getItem('quran-follow-mode') || 'word';
 if (!['word', 'letter'].includes(followPreference)) followPreference = 'word';
 document.body.classList.add('follow-mode-' + mode);
-let textScript = localStorage.getItem('quran-text-script') || 'uthmani';
+let textScript = pageRouteNumber ? 'uthmani' : (localStorage.getItem('quran-text-script') || 'uthmani');
 if (!['uthmani', 'uthmani-simple'].includes(textScript)) textScript = 'uthmani';
 let tapWordMode = localStorage.getItem('quran-tap-word-audio') === '1';
 let tapFrameId = 0;
@@ -3655,14 +3664,17 @@ function renderMushafPages(keepPage = null) {
     const wantsGlyphs=!withLetters&&profile.kind==='glyph'&&g.page;
     const fontKey=fontEdition+':'+g.page;
     const useGlyphs=wantsGlyphs&&loadedPageFonts.has(fontKey);
-    if(wantsGlyphs&&!useGlyphs&&!failedPageFonts.has(fontKey)){
-      pageDiv.dataset.fontPending=fontEdition;
-      pageDiv.setAttribute('aria-busy','true');
-      const pending=document.createElement('div');
-      pending.className='mushaf-font-placeholder';
-      pending.setAttribute('role','status');
-      pending.textContent='Loading Mushaf page…';
-      pageDiv.appendChild(pending);
+    if(wantsGlyphs&&!useGlyphs){
+      const failed=failedPageFonts.has(fontKey);
+      const notice=document.createElement('div');
+      notice.className='mushaf-font-status'+(failed?'':' mushaf-font-placeholder');
+      notice.setAttribute('role','status');
+      notice.textContent=failed?'Madani font unavailable. Showing readable Arabic.':'Loading Madani Mushaf page.';
+      if(!failed){
+        pageDiv.dataset.fontPending=fontEdition;
+        pageDiv.setAttribute('aria-busy','true');
+      }
+      pageDiv.appendChild(notice);
     }
     if(!useGlyphs)flow.classList.add('native-words');
     if (useGlyphs) {
