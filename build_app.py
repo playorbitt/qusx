@@ -1871,9 +1871,9 @@ __HADHR_SHELL_CSS__
 
 <div class="verses" id="verses"></div>
 <div class="page-nav" id="pageNav">
-  <button type="button" id="pagePrev" aria-label="Previous page">&#8249;</button>
+  <button type="button" id="pageNext" aria-label="Next page" title="Next page (left arrow)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5 6 8l4.5 4.5"/></svg></button>
   <button class="page-label" id="pageLabel" type="button" aria-label="Copy Madina page link">Page 1</button>
-  <button type="button" id="pageNext" aria-label="Next page">&#8250;</button>
+  <button type="button" id="pagePrev" aria-label="Previous page" title="Previous page (right arrow)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5 10 8l-4.5 4.5"/></svg></button>
 </div>
 <div class="mushaf-pages" id="mushafPages"></div>
 <div class="boot-hint" id="bootHint">Loading mushaf…</div>

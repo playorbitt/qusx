@@ -33,12 +33,27 @@ const fs=require('node:fs'),a=require('node:assert/strict'),path=require('node:p
    a.ok(browse.x+browse.width<=pager.x&&pager.x+pager.width<=settings.x,'header buttons overlap');
    a.ok(dock.x===0&&dock.width>=width-18&&Math.abs(dock.y+dock.height-(width===648?600:844))<=1,'player not docked');
    a.equal(await p.locator('.page-float.next').isVisible(),false);
+   const [next, label, prev]=await Promise.all(['pageNext','pageLabel','pagePrev'].map(s=>loc(s).boundingBox()));
+   a.ok(next.x+next.width<=label.x&&label.x+label.width<=prev.x,'RTL page order');
+   a.equal(await p.locator('#pageNext path').getAttribute('d'),'M10.5 3.5 6 8l4.5 4.5');
+   a.equal(await p.locator('#pagePrev path').getAttribute('d'),'M5.5 3.5 10 8l-4.5 4.5');
    await press(loc('pageNext'));
    await p.waitForFunction(()=>document.querySelector('.mushaf-page.is-visible')?.dataset.pageNum==='3',null,{timeout:18000});
    a.equal(new URL(p.url()).pathname,'/p3');
    await press(loc('pagePrev'));
    await p.waitForFunction(()=>document.querySelector('.mushaf-page.is-visible')?.dataset.pageNum==='2',null,{timeout:18000});
+   await p.keyboard.press('ArrowLeft');
+   await p.waitForFunction(()=>location.pathname==='/p3',null,{timeout:18000});
+   await p.keyboard.press('ArrowRight');
+   await p.waitForFunction(()=>location.pathname==='/p2',null,{timeout:18000});
   }
+  const [audioPrev,play,audioNext]=await Promise.all(['prevAyahBtn','playBtn','nextAyahBtn'].map(s=>loc(s).boundingBox()));
+  a.ok(audioPrev.x<play.x&&play.x<audioNext.x,'audio transport order');
+  const verse=await p.evaluate(()=>currentVerseIdx);
+  await press(loc('nextAyahBtn'));
+  await p.waitForFunction(idx=>currentVerseIdx===idx+1,verse,{timeout:12000});
+  await press(loc('prevAyahBtn'));
+  await p.waitForFunction(idx=>currentVerseIdx===idx,verse,{timeout:12000});
   const layout=await p.locator('.controls').evaluate(e=>({width:document.documentElement.scrollWidth,controls:[...e.querySelectorAll('button,input')].filter(b=>b.offsetWidth&&b.offsetHeight).map(b=>[b.id,b.getBoundingClientRect().left,b.getBoundingClientRect().right])}));
   a.ok(layout.width<=width);
   for (const [id,l,r] of layout.controls) {a.ok(l>=0 && r<=width,id+' overflow at '+width);}

@@ -126,16 +126,14 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   body:not(.immersive):not(.hadhr-album-open):not(.reader-translation) #pageNav.visible{
     position:fixed;z-index:61;top:0;left:50%;transform:translateX(-50%);
     height:48px;margin:0!important;padding:0!important;gap:0!important;
-    direction:rtl;border:0;border-radius:0;background:transparent;color:var(--text)
+    direction:ltr;border:0;border-radius:0;background:transparent;color:var(--text)
   }
   body:has(#chromeMoreBtn[aria-expanded="true"]) #pageNav.visible{visibility:hidden}
   #pageNav.visible #pagePrev,#pageNav.visible #pageNext{
     display:grid!important;place-items:center;width:44px!important;height:44px!important;
     border:0;color:var(--hadhr-action);border-radius:9px;font-size:0!important
   }
-  #pageNav.visible #pagePrev::before{content:"\203a";font-size:24px}
-  #pageNav.visible #pageNext{order:2}
-  #pageNav.visible #pageNext::before{content:"\2039";font-size:24px}
+  #pageNav.visible svg{width:16px;height:16px;pointer-events:none}
   #pageNav #pageLabel{
     height:44px!important;min-width:0;max-width:112px;padding-inline:2px;
     direction:ltr;letter-spacing:0;text-transform:none;
