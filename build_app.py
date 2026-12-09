@@ -1895,11 +1895,24 @@ __HADHR_SHELL_CSS__
     <span class="browse-meta" id="browseMeta">letter 1 / 1</span>
     <button class="browse-step" id="browseNext">&#8594;</button>
   </div>
-  <div class="controls-row">
-    <div id="recordingIdentity"><bdi id="recordingName"></bdi><bdi id="recordingJuz" lang="ar" dir="rtl" hidden></bdi></div>
-    <button type="button" class="hadhr-skip" id="skipBack10" title="Back 10 seconds" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11H2V8m.7 2.5A9 9 0 1 1 3 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
-    <button type="button" class="hadhr-skip" id="skipForward10" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h3V8m-.7 2.5A9 9 0 1 0 21 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
-    <button type="button" id="playerSpeedBtn" title="Playback speed" aria-label="Playback speed" aria-controls="xpMenu">1×</button>
+  <div class="controls-row" data-dock="compact">
+    <div class="hadhr-transport" role="group" aria-label="Playback controls">
+      <button type="button" class="hadhr-skip" id="skipBack10" title="Back 10 seconds" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11H2V8m.7 2.5A9 9 0 1 1 3 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
+      <button class="play-btn" id="playBtn" aria-label="Play">&#9658;</button>
+      <button type="button" class="hadhr-skip" id="skipForward10" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h3V8m-.7 2.5A9 9 0 1 0 21 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
+    </div>
+    <div class="hadhr-now">
+      <div id="recordingIdentity"><bdi id="recordingName"></bdi><bdi id="recordingJuz" lang="ar" dir="rtl" hidden></bdi></div>
+      <div class="hadhr-timeline">
+        <span class="time" id="curTime">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Playback position">
+        <span class="time" id="totTime">0:00</span>
+      </div>
+    </div>
+    <div class="hadhr-actions" role="group" aria-label="Playback settings">
+      <button type="button" id="playerSpeedBtn" title="Playback speed" aria-label="Playback speed" aria-controls="xpMenu">1×</button>
+      <button type="button" id="juzFollowToggle" aria-pressed="false">Follow</button>
+    </div>
     <div class="info-bar">
       <div class="info-avatar" id="infoAvatar">AS</div>
       <div class="info-text">
@@ -1908,18 +1921,14 @@ __HADHR_SHELL_CSS__
       </div>
     </div>
     <button class="transport-btn" id="prevAyahBtn" title="Previous ayah" aria-label="Previous ayah">&#8249;</button>
-    <button class="play-btn" id="playBtn" aria-label="Play">&#9658;</button><button type="button" id="juzFollowToggle" aria-pressed="false">Follow</button>
     <button class="transport-btn" id="nextAyahBtn" title="Next ayah" aria-label="Next ayah">&#8250;</button>
     <select id="speedSelect" class="speed-select" title="Playback speed" aria-label="Playback speed">
       <option value="0.75">0.75×</option>
       <option value="1" selected>1×</option>
       <option value="1.25">1.25×</option>
     </select>
-    <span class="time" id="curTime">0:00</span>
-    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Playback position">
-    <span class="time" id="totTime">0:00</span>
   </div>
-  
+
   <div class="legacy-mode-controls" aria-hidden="true">
     <button id="modeLetter">Letters</button>
     <button id="modeWord">Words</button>
@@ -4960,6 +4969,7 @@ audio.addEventListener('timeupdate', () => {
   updateHighlight();
   if (audio.duration && !userSeeking) {
     seek.value = (audio.currentTime / audio.duration) * 1000;
+    paintHadhrTimeline();
   }
   curTimeEl.textContent = fmtTime(audio.currentTime * 1000);
   totTimeEl.textContent = fmtTime((audio.duration || 0) * 1000);
@@ -5066,6 +5076,14 @@ mushafPagesEl.addEventListener('click', () => {
 });
 scheduleChromeConceal();
 
+function paintHadhrTimeline(){
+  seek.style.setProperty('--hadhr-progress',Number(seek.value)/10+'%');
+}
+seek.addEventListener('input',paintHadhrTimeline);
+audio.addEventListener('emptied',()=>{
+  seek.value=0;
+  paintHadhrTimeline();
+});
 seek.addEventListener('mousedown', () => userSeeking = true);
 seek.addEventListener('touchstart', () => userSeeking = true);
 function seekWithinRecording(ms) {
@@ -5839,7 +5857,7 @@ function xpSetSleep(mode) {
 const xpMenuBtn = document.createElement('button');
 xpMenuBtn.id = 'xpMenuBtn'; xpMenuBtn.type = 'button'; xpMenuBtn.title = 'Playback options';
 xpMenuBtn.setAttribute('aria-label', 'Playback options'); xpMenuBtn.textContent = '🔁';
-document.getElementById('playerSpeedBtn').after(xpMenuBtn);
+document.querySelector('.hadhr-actions').append(xpMenuBtn);
 const xpMenu = document.createElement('div');
 xpMenu.className = 'xp-menu'; xpMenu.id = 'xpMenu'; xpMenu.hidden = true;
 xpMenu.setAttribute('role', 'dialog'); xpMenu.setAttribute('aria-label', 'Playback options');

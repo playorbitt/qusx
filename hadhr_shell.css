@@ -149,33 +149,53 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   .controls .controls-row{max-width:420px}
 }
 
-/* Reader-sized audio dock, modeled on the reference site's title and timeline. */
+/* Three independent groups keep the audio title and timeline centered. */
 .controls{left:0!important;right:0;bottom:0;transform:none!important;width:auto!important;
   border-width:1px 0 0;border-radius:0;background:var(--bg);box-shadow:none;
-  backdrop-filter:none;padding:8px 16px calc(7px + env(safe-area-inset-bottom,0px))!important}
-.controls .controls-row{max-width:1040px;grid-template-columns:44px 52px 44px minmax(12px,1fr) 42px minmax(100px,400px) 42px minmax(12px,1fr) 44px 58px 44px!important;
-  grid-template-areas:"back play ahead . name name name . speed follow menu" "back play ahead . start seek end . speed follow menu"!important}
-#recordingIdentity{grid-area:name;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;text-align:center;min-width:0;line-height:1.15;padding:2px 0;color:var(--text);white-space:nowrap}
-#recordingName{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
-#recordingJuz{font-size:12px;color:var(--text-muted)}
-#recordingJuz:not([hidden])::before{content:"·";display:inline-block;margin-inline-end:7px}
-.controls .hadhr-skip,.controls #playerSpeedBtn{border:0;background:none;color:var(--text);cursor:pointer;justify-self:center;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:10px;font:650 13px system-ui,sans-serif}
-.controls .hadhr-skip svg{width:23px;height:23px;pointer-events:none}
-#skipBack10{grid-area:back}#skipForward10{grid-area:ahead}#playerSpeedBtn{grid-area:speed}
-.controls :is(.hadhr-skip,#playerSpeedBtn,#playBtn,#xpMenuBtn):hover{background:var(--surface-2)}
-.controls #playBtn{width:48px!important;height:48px!important;font-size:24px!important}
-.controls #juzFollowToggle{justify-self:center}
-.controls .time{font-size:11px}
+  backdrop-filter:none;padding:7px clamp(12px,3vw,32px) calc(7px + env(safe-area-inset-bottom,0px))!important}
+.controls .controls-row[data-dock]{
+  max-width:1040px;grid-template-columns:minmax(142px,1fr) minmax(150px,2.65fr) minmax(142px,1fr)!important;
+  grid-template-areas:"transport now actions"!important;gap:clamp(8px,2vw,24px)!important;
+}
+.hadhr-transport,.hadhr-actions{display:flex;align-items:center;min-width:0;gap:2px}
+.hadhr-transport{grid-area:transport;justify-self:start}
+.hadhr-actions{grid-area:actions;justify-self:end}
+.hadhr-now{grid-area:now;min-width:0;display:grid;gap:1px}
+#recordingIdentity{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-width:0;line-height:1.2;color:var(--text)}
+#recordingName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:700}
+#recordingJuz{font-size:11px;color:var(--text-muted)}
+.hadhr-timeline{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:7px}
+.controls .time{font-family:inherit;font-size:11px;font-weight:500;line-height:1;letter-spacing:.005em;font-variant-numeric:tabular-nums}
+.controls .hadhr-timeline :is(#curTime,#totTime,#seek){grid-area:auto!important}
+.controls #curTime{text-align:end}
+.controls #totTime{text-align:start}
+.controls .hadhr-skip,.controls #playerSpeedBtn{border:0;background:none;color:var(--text);cursor:pointer;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:10px;font:650 13px system-ui,sans-serif}
+.controls .hadhr-skip svg{width:22px;height:22px;pointer-events:none}
+.controls :is(.hadhr-skip,#playerSpeedBtn,#playBtn,#xpMenuBtn,#juzFollowToggle):hover{background:var(--surface-2);transform:none}
+.controls #playBtn{position:relative;width:46px!important;height:46px!important;font-size:0!important;transform:none}
+.controls #playBtn:not(.is-loading)::before{content:"";width:18px;height:20px;background:currentColor;clip-path:polygon(12% 3%,96% 50%,12% 97%);margin-inline-start:2px}
+.controls #playBtn[aria-label="Pause"]:not(.is-loading)::before{clip-path:polygon(12% 6%,39% 6%,39% 94%,12% 94%,12% 6%,61% 6%,88% 6%,88% 94%,61% 94%,61% 6%);margin:0}
+.controls #juzFollowToggle{padding:0 7px;min-height:44px;border-radius:8px;color:var(--text-muted);font-size:12px}
+.controls #juzFollowToggle[aria-pressed="true"]{background:linear-gradient(transparent 20%,var(--accent-soft) 20% 80%,transparent 80%);color:var(--accent)}
+.controls #xpMenuBtn{width:36px!important}
+.controls #xpMenuBtn::after{width:15px;height:15px;clip-path:none;background:radial-gradient(circle at 2px 50%,currentColor 1.65px,transparent 2px),radial-gradient(circle at 7.5px 50%,currentColor 1.65px,transparent 2px),radial-gradient(circle at 13px 50%,currentColor 1.65px,transparent 2px)}
+.controls #seek{--hadhr-progress:0%;--seek-rest:color-mix(in srgb,var(--text) 18%,var(--bg));appearance:none;height:24px!important;border:0;background:transparent;cursor:pointer;padding:0}
+.controls #seek::-webkit-slider-runnable-track{height:3px;border:0;border-radius:3px;background:linear-gradient(90deg,var(--text) var(--hadhr-progress),var(--seek-rest) var(--hadhr-progress))}
+.controls #seek::-webkit-slider-thumb{appearance:none;width:9px;height:9px;border:0;margin-top:-3px;border-radius:50%;background:var(--text)}
+.controls #seek::-moz-range-track{height:3px;border:0;border-radius:3px;background:var(--seek-rest)}
+.controls #seek::-moz-range-progress{height:3px;background:var(--text)}
+.controls #seek::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:var(--text)}
 .hadhr-ayah-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-block:5px 7px;border-bottom:1px solid var(--border)}
 .hadhr-ayah-actions button{grid-area:auto!important;min-height:40px;color:var(--text);background:var(--surface-2);border:0;border-radius:8px;font:600 13px system-ui,sans-serif;cursor:pointer}
 #recordingCredits p{margin:7px 0;color:var(--text-muted);font-size:13px}
 #recordingCredits a{color:var(--hadhr-action)}
-@media(max-width:760px){
-  .controls{padding:3px 8px calc(5px + env(safe-area-inset-bottom,0px))!important}
-  .controls .controls-row{max-width:530px;grid-template-columns:minmax(51px,1fr) minmax(0,0.6fr) 44px 48px 44px minmax(0,0.6fr) 36px 38px!important;
-    grid-template-areas:"name name name name name name name name" "follow . back play ahead . speed menu" "start seek seek seek seek seek seek end"!important}
-  #recordingIdentity{min-height:19px}
+@media(max-width:520px){
+  .controls{padding:4px 10px calc(4px + env(safe-area-inset-bottom,0px))!important}
+  .controls .controls-row[data-dock]{max-width:420px;grid-template-columns:1fr 1fr!important;grid-template-areas:"now now" "transport actions"!important;gap:0!important}
+  .hadhr-now{min-height:35px}
+  #recordingIdentity{flex-direction:row;gap:6px}
+  #recordingJuz:not([hidden]){border-inline-end:1px solid var(--border);padding-inline-end:6px}
+  .hadhr-timeline{gap:6px}
+  .hadhr-actions,.hadhr-transport{gap:0}
   .controls #playerSpeedBtn{width:36px}
-  .controls #xpMenuBtn{width:38px!important}
-  .controls #juzFollowToggle{justify-self:start}
 }

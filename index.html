@@ -1829,35 +1829,55 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   .controls .controls-row{max-width:420px}
 }
 
-/* Reader-sized audio dock, modeled on the reference site's title and timeline. */
+/* Three independent groups keep the audio title and timeline centered. */
 .controls{left:0!important;right:0;bottom:0;transform:none!important;width:auto!important;
   border-width:1px 0 0;border-radius:0;background:var(--bg);box-shadow:none;
-  backdrop-filter:none;padding:8px 16px calc(7px + env(safe-area-inset-bottom,0px))!important}
-.controls .controls-row{max-width:1040px;grid-template-columns:44px 52px 44px minmax(12px,1fr) 42px minmax(100px,400px) 42px minmax(12px,1fr) 44px 58px 44px!important;
-  grid-template-areas:"back play ahead . name name name . speed follow menu" "back play ahead . start seek end . speed follow menu"!important}
-#recordingIdentity{grid-area:name;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;text-align:center;min-width:0;line-height:1.15;padding:2px 0;color:var(--text);white-space:nowrap}
-#recordingName{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
-#recordingJuz{font-size:12px;color:var(--text-muted)}
-#recordingJuz:not([hidden])::before{content:"·";display:inline-block;margin-inline-end:7px}
-.controls .hadhr-skip,.controls #playerSpeedBtn{border:0;background:none;color:var(--text);cursor:pointer;justify-self:center;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:10px;font:650 13px system-ui,sans-serif}
-.controls .hadhr-skip svg{width:23px;height:23px;pointer-events:none}
-#skipBack10{grid-area:back}#skipForward10{grid-area:ahead}#playerSpeedBtn{grid-area:speed}
-.controls :is(.hadhr-skip,#playerSpeedBtn,#playBtn,#xpMenuBtn):hover{background:var(--surface-2)}
-.controls #playBtn{width:48px!important;height:48px!important;font-size:24px!important}
-.controls #juzFollowToggle{justify-self:center}
-.controls .time{font-size:11px}
+  backdrop-filter:none;padding:7px clamp(12px,3vw,32px) calc(7px + env(safe-area-inset-bottom,0px))!important}
+.controls .controls-row[data-dock]{
+  max-width:1040px;grid-template-columns:minmax(142px,1fr) minmax(150px,2.65fr) minmax(142px,1fr)!important;
+  grid-template-areas:"transport now actions"!important;gap:clamp(8px,2vw,24px)!important;
+}
+.hadhr-transport,.hadhr-actions{display:flex;align-items:center;min-width:0;gap:2px}
+.hadhr-transport{grid-area:transport;justify-self:start}
+.hadhr-actions{grid-area:actions;justify-self:end}
+.hadhr-now{grid-area:now;min-width:0;display:grid;gap:1px}
+#recordingIdentity{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-width:0;line-height:1.2;color:var(--text)}
+#recordingName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:700}
+#recordingJuz{font-size:11px;color:var(--text-muted)}
+.hadhr-timeline{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:7px}
+.controls .time{font-family:inherit;font-size:11px;font-weight:500;line-height:1;letter-spacing:.005em;font-variant-numeric:tabular-nums}
+.controls .hadhr-timeline :is(#curTime,#totTime,#seek){grid-area:auto!important}
+.controls #curTime{text-align:end}
+.controls #totTime{text-align:start}
+.controls .hadhr-skip,.controls #playerSpeedBtn{border:0;background:none;color:var(--text);cursor:pointer;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:10px;font:650 13px system-ui,sans-serif}
+.controls .hadhr-skip svg{width:22px;height:22px;pointer-events:none}
+.controls :is(.hadhr-skip,#playerSpeedBtn,#playBtn,#xpMenuBtn,#juzFollowToggle):hover{background:var(--surface-2);transform:none}
+.controls #playBtn{position:relative;width:46px!important;height:46px!important;font-size:0!important;transform:none}
+.controls #playBtn:not(.is-loading)::before{content:"";width:18px;height:20px;background:currentColor;clip-path:polygon(12% 3%,96% 50%,12% 97%);margin-inline-start:2px}
+.controls #playBtn[aria-label="Pause"]:not(.is-loading)::before{clip-path:polygon(12% 6%,39% 6%,39% 94%,12% 94%,12% 6%,61% 6%,88% 6%,88% 94%,61% 94%,61% 6%);margin:0}
+.controls #juzFollowToggle{padding:0 7px;min-height:44px;border-radius:8px;color:var(--text-muted);font-size:12px}
+.controls #juzFollowToggle[aria-pressed="true"]{background:linear-gradient(transparent 20%,var(--accent-soft) 20% 80%,transparent 80%);color:var(--accent)}
+.controls #xpMenuBtn{width:36px!important}
+.controls #xpMenuBtn::after{width:15px;height:15px;clip-path:none;background:radial-gradient(circle at 2px 50%,currentColor 1.65px,transparent 2px),radial-gradient(circle at 7.5px 50%,currentColor 1.65px,transparent 2px),radial-gradient(circle at 13px 50%,currentColor 1.65px,transparent 2px)}
+.controls #seek{--hadhr-progress:0%;--seek-rest:color-mix(in srgb,var(--text) 18%,var(--bg));appearance:none;height:24px!important;border:0;background:transparent;cursor:pointer;padding:0}
+.controls #seek::-webkit-slider-runnable-track{height:3px;border:0;border-radius:3px;background:linear-gradient(90deg,var(--text) var(--hadhr-progress),var(--seek-rest) var(--hadhr-progress))}
+.controls #seek::-webkit-slider-thumb{appearance:none;width:9px;height:9px;border:0;margin-top:-3px;border-radius:50%;background:var(--text)}
+.controls #seek::-moz-range-track{height:3px;border:0;border-radius:3px;background:var(--seek-rest)}
+.controls #seek::-moz-range-progress{height:3px;background:var(--text)}
+.controls #seek::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:var(--text)}
 .hadhr-ayah-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-block:5px 7px;border-bottom:1px solid var(--border)}
 .hadhr-ayah-actions button{grid-area:auto!important;min-height:40px;color:var(--text);background:var(--surface-2);border:0;border-radius:8px;font:600 13px system-ui,sans-serif;cursor:pointer}
 #recordingCredits p{margin:7px 0;color:var(--text-muted);font-size:13px}
 #recordingCredits a{color:var(--hadhr-action)}
-@media(max-width:760px){
-  .controls{padding:3px 8px calc(5px + env(safe-area-inset-bottom,0px))!important}
-  .controls .controls-row{max-width:530px;grid-template-columns:minmax(51px,1fr) minmax(0,0.6fr) 44px 48px 44px minmax(0,0.6fr) 36px 38px!important;
-    grid-template-areas:"name name name name name name name name" "follow . back play ahead . speed menu" "start seek seek seek seek seek seek end"!important}
-  #recordingIdentity{min-height:19px}
+@media(max-width:520px){
+  .controls{padding:4px 10px calc(4px + env(safe-area-inset-bottom,0px))!important}
+  .controls .controls-row[data-dock]{max-width:420px;grid-template-columns:1fr 1fr!important;grid-template-areas:"now now" "transport actions"!important;gap:0!important}
+  .hadhr-now{min-height:35px}
+  #recordingIdentity{flex-direction:row;gap:6px}
+  #recordingJuz:not([hidden]){border-inline-end:1px solid var(--border);padding-inline-end:6px}
+  .hadhr-timeline{gap:6px}
+  .hadhr-actions,.hadhr-transport{gap:0}
   .controls #playerSpeedBtn{width:36px}
-  .controls #xpMenuBtn{width:38px!important}
-  .controls #juzFollowToggle{justify-self:start}
 }
 
 </style>
@@ -2068,11 +2088,24 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
     <span class="browse-meta" id="browseMeta">letter 1 / 1</span>
     <button class="browse-step" id="browseNext">&#8594;</button>
   </div>
-  <div class="controls-row">
-    <div id="recordingIdentity"><bdi id="recordingName"></bdi><bdi id="recordingJuz" lang="ar" dir="rtl" hidden></bdi></div>
-    <button type="button" class="hadhr-skip" id="skipBack10" title="Back 10 seconds" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11H2V8m.7 2.5A9 9 0 1 1 3 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
-    <button type="button" class="hadhr-skip" id="skipForward10" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h3V8m-.7 2.5A9 9 0 1 0 21 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
-    <button type="button" id="playerSpeedBtn" title="Playback speed" aria-label="Playback speed" aria-controls="xpMenu">1×</button>
+  <div class="controls-row" data-dock="compact">
+    <div class="hadhr-transport" role="group" aria-label="Playback controls">
+      <button type="button" class="hadhr-skip" id="skipBack10" title="Back 10 seconds" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11H2V8m.7 2.5A9 9 0 1 1 3 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
+      <button class="play-btn" id="playBtn" aria-label="Play">&#9658;</button>
+      <button type="button" class="hadhr-skip" id="skipForward10" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h3V8m-.7 2.5A9 9 0 1 0 21 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
+    </div>
+    <div class="hadhr-now">
+      <div id="recordingIdentity"><bdi id="recordingName"></bdi><bdi id="recordingJuz" lang="ar" dir="rtl" hidden></bdi></div>
+      <div class="hadhr-timeline">
+        <span class="time" id="curTime">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Playback position">
+        <span class="time" id="totTime">0:00</span>
+      </div>
+    </div>
+    <div class="hadhr-actions" role="group" aria-label="Playback settings">
+      <button type="button" id="playerSpeedBtn" title="Playback speed" aria-label="Playback speed" aria-controls="xpMenu">1×</button>
+      <button type="button" id="juzFollowToggle" aria-pressed="false">Follow</button>
+    </div>
     <div class="info-bar">
       <div class="info-avatar" id="infoAvatar">AS</div>
       <div class="info-text">
@@ -2081,18 +2114,14 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
       </div>
     </div>
     <button class="transport-btn" id="prevAyahBtn" title="Previous ayah" aria-label="Previous ayah">&#8249;</button>
-    <button class="play-btn" id="playBtn" aria-label="Play">&#9658;</button><button type="button" id="juzFollowToggle" aria-pressed="false">Follow</button>
     <button class="transport-btn" id="nextAyahBtn" title="Next ayah" aria-label="Next ayah">&#8250;</button>
     <select id="speedSelect" class="speed-select" title="Playback speed" aria-label="Playback speed">
       <option value="0.75">0.75×</option>
       <option value="1" selected>1×</option>
       <option value="1.25">1.25×</option>
     </select>
-    <span class="time" id="curTime">0:00</span>
-    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Playback position">
-    <span class="time" id="totTime">0:00</span>
   </div>
-  
+
   <div class="legacy-mode-controls" aria-hidden="true">
     <button id="modeLetter">Letters</button>
     <button id="modeWord">Words</button>
@@ -5133,6 +5162,7 @@ audio.addEventListener('timeupdate', () => {
   updateHighlight();
   if (audio.duration && !userSeeking) {
     seek.value = (audio.currentTime / audio.duration) * 1000;
+    paintHadhrTimeline();
   }
   curTimeEl.textContent = fmtTime(audio.currentTime * 1000);
   totTimeEl.textContent = fmtTime((audio.duration || 0) * 1000);
@@ -5239,6 +5269,14 @@ mushafPagesEl.addEventListener('click', () => {
 });
 scheduleChromeConceal();
 
+function paintHadhrTimeline(){
+  seek.style.setProperty('--hadhr-progress',Number(seek.value)/10+'%');
+}
+seek.addEventListener('input',paintHadhrTimeline);
+audio.addEventListener('emptied',()=>{
+  seek.value=0;
+  paintHadhrTimeline();
+});
 seek.addEventListener('mousedown', () => userSeeking = true);
 seek.addEventListener('touchstart', () => userSeeking = true);
 function seekWithinRecording(ms) {
@@ -6012,7 +6050,7 @@ function xpSetSleep(mode) {
 const xpMenuBtn = document.createElement('button');
 xpMenuBtn.id = 'xpMenuBtn'; xpMenuBtn.type = 'button'; xpMenuBtn.title = 'Playback options';
 xpMenuBtn.setAttribute('aria-label', 'Playback options'); xpMenuBtn.textContent = '🔁';
-document.getElementById('playerSpeedBtn').after(xpMenuBtn);
+document.querySelector('.hadhr-actions').append(xpMenuBtn);
 const xpMenu = document.createElement('div');
 xpMenu.className = 'xp-menu'; xpMenu.id = 'xpMenu'; xpMenu.hidden = true;
 xpMenu.setAttribute('role', 'dialog'); xpMenu.setAttribute('aria-label', 'Playback options');
