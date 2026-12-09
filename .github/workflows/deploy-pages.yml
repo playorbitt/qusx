@@ -1,7 +1,7 @@
 name: Deploy to hadhr.pages.dev
 # Every push to main publishes the reader to Cloudflare Pages (project "hadhr").
 # Only the files the site needs are uploaded: the page, its data and the two word-timing
-# manifests. Audio streams from archive.org and is never part of the deploy.
+# packs and their on-demand shards. Audio streams from archive.org and is never part of the deploy.
 on:
   push:
     branches: [main]
@@ -25,6 +25,7 @@ jobs:
           for f in *.json; do case "$f" in package*.json) ;; *) cp "$f" dist/ ;; esac; done
           cp local_alhadr/manifest.json dist/local_alhadr/
           cp local_para/manifest.json dist/local_para/
+          python3 tests/build_timing_shards.py --output dist
           cp _redirects dist/   # Panipati timings are served from R2
           ls -la dist dist/local_alhadr dist/local_para
       - name: Deploy to Cloudflare Pages

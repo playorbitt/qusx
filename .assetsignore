@@ -15,3 +15,8 @@ local_alhadr/*
 !local_para/
 local_para/*
 !local_para/manifest.json
+
+!local_alhadr/timings-v1/
+!local_alhadr/timings-v1/*.json
+!local_para/timings-v1/
+!local_para/timings-v1/*.json
