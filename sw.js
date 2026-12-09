@@ -2,8 +2,7 @@
 // the cached copy is only used when the network is unavailable. Audio (archive.org) is never cached.
 const CACHE = 'hadhr-shell-v1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  'reciters.json', 'surah_index.json', 'tradition_diffs.json', 'qpc_v1_glyphs.json', 'qpc_v2_glyphs.json',
-  'local_alhadr/manifest.json', 'local_para/manifest.json'];
+  'reciters.json', 'surah_index.json', 'tradition_diffs.json', 'qpc_v1_glyphs.json', 'qpc_v2_glyphs.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
@@ -19,5 +18,5 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
-  }).catch(() => caches.match(req).then(hit => hit || caches.match('index.html'))));
+  }).catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });

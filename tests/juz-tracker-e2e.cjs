@@ -14,6 +14,8 @@ console.log('PASS coverage merge: no skipped spans or double credit');
 const chrome=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>p&&fs.existsSync(p));
 const type={'.html':'text/html','.json':'application/json','.js':'text/javascript','.wav':'audio/wav'};
 const waves={};
+require('node:child_process').execFileSync(process.env.PYTHON||'python',
+  ['tests/build_timing_shards.py','--output',root],{cwd:root,stdio:'inherit'});
 function wave(seconds){
   const rate=8000, n=Math.round(seconds*rate), b=Buffer.alloc(44+n,128);
   b.write('RIFF',0);b.writeUInt32LE(n+36,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);
@@ -36,7 +38,7 @@ const server=http.createServer((req,res)=>{
   const f=path.resolve(root,'.'+(name==='/'?'/index.html':name));
   if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404);return res.end();}
   res.setHeader('Content-Type',type[path.extname(f)]||'application/octet-stream');
-  if(waves[p]&&name.endsWith('/manifest.json')){
+  if(waves[p]&&(name.endsWith('/manifest.json')||name.endsWith('/timings-v1/index.json'))){
     const m=JSON.parse(fs.readFileSync(f));m.audioBase='http://'+req.headers.host+'/'+p+'/fixture';m.surahAudioBase=m.audioBase;m.audioFallbackBases=[];
     return res.end(JSON.stringify(m));
   }
@@ -48,6 +50,11 @@ const server=http.createServer((req,res)=>{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
   browser=await chromium.launch({executablePath:chrome,headless:true,args:['--autoplay-policy=no-user-gesture-required','--ignore-certificate-errors']});
   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  const fetched=[];
+  page.on('request',req=>{
+    const p=new URL(req.url()).pathname;
+    if(/\/local_(alhadr|para)\/(timings-v1\/|manifest\.json)/.test(p))fetched.push(p);
+  });
   const errs=[];page.on('pageerror',e=>errs.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+'/?pack=local_alhadr';
   await page.addInitScript(()=>localStorage.setItem('qusx-presentation-v2','translation'));
@@ -69,6 +76,7 @@ const server=http.createServer((req,res)=>{
   });
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>LOCAL_MANIFEST?.tracks.length&&VERSES.length&&!readerLoading,{},{timeout:30000});
+  assert.deepEqual(fetched, ['/local_alhadr/timings-v1/index.json','/local_alhadr/timings-v1/surah-1.json']);
   assert.equal(await page.evaluate(()=>readerPresentation),'reading');
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('reader-translation')),false);
   assert(await page.locator('.mushaf-page').count()>0);
@@ -79,6 +87,9 @@ const server=http.createServer((req,res)=>{
   await page.locator('#juzProgressContinue').click();
   await page.waitForFunction(()=>browseMode==='juz'&&VERSES.length>100&&!readerLoading&&audio.currentTime>17.7&&!audio.paused,{},{timeout:30000});
   assert.equal(await page.evaluate(()=>mode),'mushaf');
+  assert.equal(fetched.at(-1),'/local_alhadr/timings-v1/juz-1.json');
+  assert(!fetched.some(p=>p.endsWith('/manifest.json')));
+  console.log('PASS startup loads only Fatiha; Juz Play fetches just the selected timings');
   assert(await page.locator('.mushaf-page.is-visible .mushaf-glyph').count()>0);
   const samePaper=await page.evaluate(()=>{
     const p=document.querySelector('.mushaf-page.is-visible .mushaf-text');
@@ -115,8 +126,12 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>audio.pause());
   const ref=await page.evaluate(()=>VERSES[currentVerseIdx].surah+':'+VERSES[currentVerseIdx].ayah);
   await page.evaluate(()=>{const el=document.getElementById('reciterSelect');el.value='local_para';el.dispatchEvent(new Event('change'));});
-  await page.waitForFunction(ref=>RECITER_CONFIG==='local_para'&&!readerLoading&&!pendingAudioSeek&&VERSES[currentVerseIdx]?.surah+':'+VERSES[currentVerseIdx]?.ayah===ref,ref,{timeout:20000});
-  console.log('PASS reciter switches to the same ayah');
+  await page.waitForFunction(ref=>RECITER_CONFIG==='local_para'&&!readerLoading&&!pendingAudioSeek&&
+    audio.currentSrc.includes('/local_para/fixture/para-01.m4a')&&
+    VERSES[currentVerseIdx]?.surah+':'+VERSES[currentVerseIdx]?.ayah===ref,ref,{timeout:25000});
+  assert(fetched.includes('/local_para/timings-v1/juz-1.json'));
+  assert.equal(await page.evaluate(()=>Object.keys(LOCAL_MANIFEST.juzRefs).length),30);
+  console.log('PASS reciter switches to the same ayah; the tracker still has all 30 juz');
   await page.locator('#juzProgressOverview summary').click();
   await page.locator('#juzProgressRead').click();
   await page.waitForTimeout(300);assert((await saved()).read[ref]);
@@ -127,6 +142,14 @@ const server=http.createServer((req,res)=>{
   await unavailable.goto(url,{waitUntil:'domcontentloaded'});
   await unavailable.waitForFunction(()=>document.querySelector('.mushaf-page.is-visible[data-page-num="1"]:not([aria-busy]) .mushaf-text.native-words'),{},{timeout:15000});
   await unavailable.close();
+  const fallback=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  const full=fallback.waitForResponse(r=>r.url().endsWith('/local_alhadr/manifest.json')&&r.ok());
+  await fallback.route('**/local_alhadr/timings-v1/surah-1.json',route=>route.fulfill({status:404}));
+  await fallback.goto(url,{waitUntil:'domcontentloaded'});
+  await full;
+  await fallback.waitForFunction(()=>!readerLoading&&VERSES.length===7&&!!VERSES[0].audio,{},{timeout:30000});
+  await fallback.close();
+  console.log('PASS missing shard falls back to the original timing manifest');
   console.log('PASS font failure settles on readable Arabic');
   assert.deepEqual(errs,[]);
   console.log('PASS separate reversible read marks; no uncaught browser errors');

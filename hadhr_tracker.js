@@ -74,9 +74,16 @@ const HadhrCoverage = (() => {
     if(plan?.manifest===LOCAL_MANIFEST)return;
     const byJuz=Array.from({length:31},()=>[]);
     const seen=new Set();
-    for(const sn of LOCAL_MANIFEST.surahNumbers||[])for(const a of LOCAL_MANIFEST.surahs[String(sn)]?.ayahs||[]){
+    const add=a=>{
       const j=+a.juz,k=key(a);
       if(safeJuz(j)&&validRef(k)&&!seen.has(k)){seen.add(k);byJuz[j].push(a);}
+    };
+    if(LOCAL_MANIFEST.juzRefs){
+      for(const [j,refs] of Object.entries(LOCAL_MANIFEST.juzRefs))
+        for(const [surah,ayah] of refs)add({juz:+j,surah,ayah});
+    }else{
+      for(const sn of LOCAL_MANIFEST.surahNumbers||[])
+        for(const a of LOCAL_MANIFEST.surahs[String(sn)]?.ayahs||[])add(a);
     }
     for(const a of byJuz)a.sort((a,b)=>a.surah-b.surah||a.ayah-b.ayah);
     plan={manifest:LOCAL_MANIFEST,byJuz};

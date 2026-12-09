@@ -1988,7 +1988,7 @@ async function ensureTajweedFont(page) {
 const RECITERS = __RECITERS_JSON__; // local packs first (ids start with "local_"); rest are QUA HF configs
 let RECITER_CONFIG = RECITERS[0][0]; // may fall back after probing the local pack
 const LOCAL_RECITER_ID = 'local_alhadr';
-// Every reciter whose id starts with "local_" is a word-timed pack served from ./<id>/manifest.json
+// Local reciters use a small timing index and load the requested surah or juz on demand.
 // (local_alhadr = Al-Hadr, local_para = Para recitation). ?pack=<folder> still works: a listed pack id
 // selects that reciter; any other folder (a preview such as local_alhadr_m4a) stands in for Al-Hadr.
 const LOCAL_PACK_OVERRIDE = (()=>{try{const v=new URLSearchParams(location.search).get('pack');return v&&/^[a-z0-9_-]+$/i.test(v)?v:'';}catch(_){return '';}})();
@@ -2028,17 +2028,82 @@ function firstOnlineReciter() {
   return hit ? hit[0] : RECITERS[0][0];
 }
 
+const localManifestLoads = new Map(), localFullLoads = new Map();
+const localTimingLoads = new Map();
+const SPLIT_TIMING_DIR = 'timings-v1';
+async function readLocalJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(url + ' (' + response.status + ')');
+  return response.json();
+}
+function shareLocalLoad(cache, key, load) {
+  if (!cache.has(key)) cache.set(key, load().catch(err => {
+    cache.delete(key);
+    throw err;
+  }));
+  return cache.get(key);
+}
+function localFullManifest(dir) {
+  return shareLocalLoad(localFullLoads,dir,async () => {
+    const m=await readLocalJson(dir+'/manifest.json');
+    if (!m.surahs || !Array.isArray(m.tracks) || !Array.isArray(m.surahNumbers)) throw new Error('Invalid timing manifest for '+dir);
+    return normalizeLocalManifest(m);
+  });
+}
+function syncLocalPack(dir) {
+  if (LOCAL_PACK_DIR === dir) {
+    LOCAL_MANIFEST = LOCAL_MANIFESTS[dir] || null;
+    LOCAL_ALHADR_AVAILABLE = LOCAL_PACK_STATE[dir];
+  }
+}
 async function ensureLocalManifest() {
   if (isLocalReciter()) selectLocalPack(RECITER_CONFIG);
+  const dir=LOCAL_PACK_DIR;
   if (LOCAL_MANIFEST) return LOCAL_MANIFEST;
-  const res = await fetch(LOCAL_PACK_DIR+'/manifest.json');
-  if (!res.ok) {
-    LOCAL_PACK_STATE[LOCAL_PACK_DIR] = LOCAL_ALHADR_AVAILABLE = false;
-    throw new Error('Recitation pack ' + LOCAL_PACK_DIR + ' not found (' + res.status + '). Choose another reciter.');
+  return shareLocalLoad(localManifestLoads,dir,async () => {
+    let manifest;
+    try {
+      if (['local_alhadr','local_para'].includes(dir)) {
+        try {
+          const index = await readLocalJson(dir+'/'+SPLIT_TIMING_DIR+'/index.json');
+          if (!Array.isArray(index.tracks) || !Array.isArray(index.surahNumbers) || !index.juzRefs) throw new Error('Invalid timing index');
+          manifest = normalizeLocalManifest(index);
+        } catch (_) { /* Previous releases and local installs still have the full pack. */ }
+      }
+      manifest ||= await localFullManifest(dir);
+    } catch (err) {
+      LOCAL_PACK_STATE[dir] = false;
+      syncLocalPack(dir);
+      throw err;
+    }
+    LOCAL_MANIFESTS[dir] = manifest;
+    LOCAL_PACK_STATE[dir] = true;
+    syncLocalPack(dir);
+    return manifest;
+  });
+}
+async function loadLocalTiming(manifest, dir, kind, num) {
+  if (!manifest.juzRefs) {
+    return kind === 'juz' ? collectLocalJuzAyahs(manifest, num) : manifest.surahs[String(num)];
   }
-  LOCAL_MANIFEST = LOCAL_MANIFESTS[LOCAL_PACK_DIR] = normalizeLocalManifest(await res.json());
-  LOCAL_PACK_STATE[LOCAL_PACK_DIR] = LOCAL_ALHADR_AVAILABLE = true;
-  return LOCAL_MANIFEST;
+  return shareLocalLoad(localTimingLoads,dir+'/'+kind+'-'+num,async () => {
+    try {
+      const shard = await readLocalJson(dir+'/'+SPLIT_TIMING_DIR+'/'+kind+'-'+num+'.json');
+      if (!shard.ayahs?.length) throw new Error('Empty timing data');
+      const rows = shard.ayahs;
+      if (kind === 'surah') {
+        if (rows.some(a => +a.surah !== num)) throw new Error('Wrong surah timings');
+        return normalizeLocalManifest({...manifest,tracks:[],surahs:{[num]:shard}}).surahs[num];
+      }
+      const refs = manifest.juzRefs[num];
+      if (rows.length !== refs?.length || rows.some((a,i) =>
+          +a.juz !== num || +a.surah !== refs[i][0] || +a.ayah !== refs[i][1])) throw new Error('Wrong juz timings');
+      return normalizeLocalManifest({...manifest,tracks:[],surahs:{[num]:shard}}).surahs[num].ayahs;
+    } catch (_) {
+      const full = await localFullManifest(dir);
+      return kind === 'juz' ? collectLocalJuzAyahs(full,num) : full.surahs[String(num)];
+    }
+  });
 }
 
 /** Soft probe of the current local reciter's pack — never throws. */
@@ -2047,7 +2112,7 @@ async function probeLocalAlhadr() {
   if (LOCAL_ALHADR_AVAILABLE === true && LOCAL_MANIFEST) return true;
   if (LOCAL_ALHADR_AVAILABLE === false) return false;
   try { await ensureLocalManifest(); return true; }
-  catch (_) { LOCAL_PACK_STATE[LOCAL_PACK_DIR] = LOCAL_ALHADR_AVAILABLE = false; return false; }
+  catch (_) { return false; }
 }
 
 function applyLocalAlhadrAvailability() {
@@ -2096,10 +2161,11 @@ function normalizeLocalManifest(m) {
   m._remoteAudioBase = base || '';
   const preferLocal = m.preferLocalAudio === true;
   if (!base || preferLocal) return m;
+  const canPlayOgg = readerCanPlayOgg();
   const fix = (p) => {
     if (!p) return p;
     const url=/^https?:\/\//i.test(p)?p:base+'/'+p.split('/').pop();
-    return readerAuditedAudioUrl(url,base);
+    return readerAuditedAudioUrl(url,base,canPlayOgg);
   };
   for (const t of (m.tracks || [])) t.audio = fix(t.audio);
   for (const sn of Object.keys(m.surahs || {})) {
@@ -4028,11 +4094,11 @@ function readerLocalSurahVerses(pack,ayahMeta,num,count){
     return buildLocalVerse(row?{...row,surah:num,ayah}:{surah:num,ayah,text:'',audio:null,source_offset_ms:0,duration_ms:0,word_timestamps:[]},ayahMeta[ayah]||{},num);
   });
 }
-function collectLocalJuzAyahs(juz) {
+function collectLocalJuzAyahs(manifest, juz) {
   const want = +juz;
   const out = [];
-  for (const sn of (LOCAL_MANIFEST.surahNumbers || [])) {
-    const pack = LOCAL_MANIFEST.surahs[String(sn)];
+  for (const sn of (manifest.surahNumbers || [])) {
+    const pack = manifest.surahs[String(sn)];
     if (!pack) continue;
     for (const a of pack.ayahs) {
       if (+a.juz === want) out.push(a);
@@ -4048,7 +4114,9 @@ async function loadJuz(juzNum, opts) {
   if (!isLocalReciter()) throw new Error('Juz mode requires local Al-Hadr reciter');
   const wasPlaying=!audio.paused||!!pendingAudioSeek?.autoplay;
   const request=++readerLoadToken;readerLoading=true;cancelPendingAudioSeek();cancelTapWordStop();audio.pause();
-  try{await ensureLocalManifest();}catch(e){if(request===readerLoadToken){readerLoading=false;currentAudioKey=null;clearHighlights();loadStatusEl.textContent='Could not load Al-Hadr timing: '+e.message;loadStatusEl.classList.add('error');}return;}
+  const dir=localPackDirFor(RECITER_CONFIG);
+  let manifest;
+  try{manifest=await ensureLocalManifest();}catch(e){if(request===readerLoadToken){readerLoading=false;currentAudioKey=null;clearHighlights();loadStatusEl.textContent='Could not load Al-Hadr timing: '+e.message;loadStatusEl.classList.add('error');}return;}
   if(request!==readerLoadToken)return;
   browseMode = 'juz';
   browseModeSelect.value = 'juz';
@@ -4070,16 +4138,20 @@ async function loadJuz(juzNum, opts) {
   hideInspector();
 
   try {
-    const ayahs = collectLocalJuzAyahs(juzNum);
-    if (!ayahs.length) throw new Error('No local ayahs for Juz ' + juzNum);
-    const surahNums = [...new Set(ayahs.map(a => a.surah))];
-    const xmlResults = await Promise.all(surahNums.map(async sn => {
+    const timing = loadLocalTiming(manifest,dir,'juz',juzNum);
+    const chapters = manifest.juzRefs
+      ? Promise.resolve(manifest.juzRefs[juzNum]?.map(ref=>ref[0]) || [])
+      : timing.then(rows=>rows.map(a=>a.surah));
+    const xml = chapters.then(ids=>Promise.all([...new Set(ids)].map(async sn => {
       const xmlUrl = 'https://raw.githubusercontent.com/dfordev1/usxv2/main/output/' + currentLayout + '/'
         + String(sn).padStart(3, '0') + '.qusx.xml';
       const res = await fetch(xmlUrl);
       if (!res.ok) throw new Error('QUSX fetch failed for surah ' + sn + ' (' + res.status + ')');
       return [sn, parseQusxXml(await res.text())];
-    }));
+    })));
+    const [ayahs, xmlResults] = await Promise.all([timing, xml]);
+    if (!ayahs.length) throw new Error('No local ayahs for Juz ' + juzNum);
+    const surahNums = xmlResults.map(([sn])=>sn);
     if(request!==readerLoadToken)return;
     const bySurah = Object.fromEntries(xmlResults);
     MORPHOLOGY = {};
@@ -4311,19 +4383,16 @@ async function loadSurah(num, opts) {
     const xmlUrl = 'https://raw.githubusercontent.com/dfordev1/usxv2/main/output/' + currentLayout + '/'
       + String(num).padStart(3, '0') + '.qusx.xml';
 
-    let localPack = null;
-    if (isLocalReciter()) {
-      await ensureLocalManifest();
-      if(request!==readerLoadToken)return;
-      refreshSurahAvailability();
-      localPack = LOCAL_MANIFEST.surahs[String(num)];
-      if (!localPack) throw new Error('No local Al-Hadr timing for surah ' + num);
-    }
-
-    const timingPromise = localPack
-      ? Promise.resolve(null)
+    const local = isLocalReciter(), dir = localPackDirFor(RECITER_CONFIG);
+    const timingPromise = local
+      ? ensureLocalManifest().then(manifest=>loadLocalTiming(manifest,dir,'surah',num))
       : fetchAllRows(num, meta.ayahCount);
-    const [rows, xmlRes] = await Promise.all([timingPromise, fetch(xmlUrl)]);
+    const [timings, xmlRes] = await Promise.all([timingPromise, fetch(xmlUrl)]);
+    if(request!==readerLoadToken)return;
+    if (local) refreshSurahAvailability();
+    const localPack = local ? timings : null;
+    if (local && !localPack) throw new Error('No local recitation timing for surah ' + num);
+    const rows = local ? null : timings;
     if (!xmlRes.ok) throw new Error('QUSX text fetch failed (' + xmlRes.status + ')');
     const xmlText = await xmlRes.text();
     if(request!==readerLoadToken)return;
@@ -4387,13 +4456,6 @@ async function loadSurah(num, opts) {
   } catch (err) {
     if(request===readerLoadToken){audio.pause();loadStatusEl.textContent = 'Could not load ' + meta.name + ': ' + err.message;loadStatusEl.classList.add('error');}
   }finally{if(request===readerLoadToken){readerLoading=false;if(!pendingAudioSeek&&!audio.seeking)updateHighlight();if(!loadStatusEl.classList.contains('error'))saveResumeState();}}
-}
-
-function localSurahEndMs(surahNum) {
-  const pack = LOCAL_MANIFEST?.surahs?.[String(surahNum)];
-  if (!pack?.ayahs?.length) return null;
-  const last = pack.ayahs[pack.ayahs.length - 1];
-  return last.source_offset_ms + last.duration_ms;
 }
 
 async function advanceToNextLocalSurah() {
