@@ -51,14 +51,43 @@ const server=http.createServer((req,res)=>{
   const errs=[];page.on('pageerror',e=>errs.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+'/?pack=local_alhadr';
   await page.addInitScript(()=>localStorage.setItem('qusx-presentation-v2','translation'));
+  await page.route('**/fonts/quran/hafs/v2/woff2/p1.woff2',async route=>{
+    await new Promise(ok=>setTimeout(ok,950));
+    await route.continue();
+  });
+  await page.addInitScript(()=>{
+    window.visibleFirstPaper=[];
+    const sample=new MutationObserver(()=>{
+      const page=document.querySelector('.mushaf-page.is-visible[data-page-num="1"]');
+      const paper=page?.querySelector('.mushaf-text');
+      if(paper&&getComputedStyle(paper).visibility==='visible'){
+        const kind=paper.classList.contains('native-words')?'fallback':'print';
+        if(!visibleFirstPaper.includes(kind))visibleFirstPaper.push(kind);
+      }
+    });
+    sample.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-font-pending']});
+  });
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>LOCAL_MANIFEST?.tracks.length&&VERSES.length&&!readerLoading,{},{timeout:30000});
   assert.equal(await page.evaluate(()=>readerPresentation),'reading');
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('reader-translation')),false);
   assert(await page.locator('.mushaf-page').count()>0);
+  await page.waitForFunction(()=>visibleFirstPaper.includes('print'),{},{timeout:10000});
+  assert.deepEqual(await page.evaluate(()=>visibleFirstPaper),['print']);
+  console.log('PASS slow font: page waits silently and first visible Arabic uses the print font');
   console.log('PASS Mushaf opens despite an old translation preference');
   await page.locator('#juzProgressContinue').click();
   await page.waitForFunction(()=>browseMode==='juz'&&VERSES.length>100&&!readerLoading&&audio.currentTime>17.7&&!audio.paused,{},{timeout:30000});
+  assert.equal(await page.evaluate(()=>mode),'mushaf');
+  assert(await page.locator('.mushaf-page.is-visible .mushaf-glyph').count()>0);
+  const samePaper=await page.evaluate(()=>{
+    const p=document.querySelector('.mushaf-page.is-visible .mushaf-text');
+    document.getElementById('juzFollowToggle').click();
+    document.getElementById('juzFollowToggle').click();
+    return p===document.querySelector('.mushaf-page.is-visible .mushaf-text')&&mode==='mushaf';
+  });
+  assert(samePaper);
+  console.log('PASS Follow keeps the same printed page and renderer');
   await page.waitForFunction(()=>audio.currentTime>20.5);
   await page.evaluate(()=>jumpToVerse(findVerseIdx(1,5),true));
   await page.waitForFunction(()=>audio.currentTime>28.9);
@@ -93,6 +122,12 @@ const server=http.createServer((req,res)=>{
   await page.waitForTimeout(300);assert((await saved()).read[ref]);
   await page.locator('#juzProgressRead').click();
   await page.waitForTimeout(300);assert(!(await saved()).read[ref]);
+  const unavailable=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await unavailable.route('**/fonts/quran/hafs/v2/woff2/p1.woff2',route=>route.abort());
+  await unavailable.goto(url,{waitUntil:'domcontentloaded'});
+  await unavailable.waitForFunction(()=>document.querySelector('.mushaf-page.is-visible[data-page-num="1"]:not([aria-busy]) .mushaf-text.native-words'),{},{timeout:15000});
+  await unavailable.close();
+  console.log('PASS font failure settles on readable Arabic');
   assert.deepEqual(errs,[]);
   console.log('PASS separate reversible read marks; no uncaught browser errors');
  }finally{if(browser)await browser.close();server.close();}
