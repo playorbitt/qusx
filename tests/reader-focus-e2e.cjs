@@ -80,11 +80,19 @@ const fs=require('node:fs'),a=require('node:assert/strict'),path=require('node:p
   a.ok(layout.width<=width);
   for (const [id,l,r] of layout.controls) {a.ok(l>=0 && r<=width,id+' overflow at '+width);}
   await press(loc('juzFollowToggle'));a.equal(await loc('juzFollowToggle').getAttribute('aria-pressed'),'true');
+  const dockIcon=()=>loc('playBtn').evaluate(e=>getComputedStyle(e,'::before').clipPath);
+  const playIcon=await dockIcon();
+  a.match(playIcon,/^polygon/);
   await press(loc('playBtn'));
   await p.waitForFunction(()=>{const a=document.querySelector('#player');return !a.paused&&!!document.querySelector('.mushaf-page.is-visible .word.active-word');},null,{timeout:20000});
+  await p.waitForFunction(()=>!document.getElementById('playBtn').classList.contains('is-loading'));
+  a.equal(await loc('playBtn').getAttribute('aria-label'),'Pause');
+  a.notEqual(await dockIcon(),playIcon,'the displayed icon must change while playing');
   a.equal(new URL(p.url()).pathname,'/p2');
   await press(loc('juzFollowToggle'));a.equal(await loc('juzFollowToggle').getAttribute('aria-pressed'),'false');
   await press(loc('playBtn'));
+  await p.waitForFunction(()=>document.getElementById('player').paused && document.getElementById('playBtn').getAttribute('aria-label')==='Play');
+  a.equal(await dockIcon(),playIcon,'the displayed icon must return to Play');
   await press(loc('readerNavToggle'));await press(loc('readerJuz'));await press(p.locator('#readerNavList button').first());
   a.equal(await loc('readerSidebar').isVisible(),false);
   a.equal(await loc('hadhrAlbumTitle').innerText(),'Juz 1');

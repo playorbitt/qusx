@@ -174,7 +174,7 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
 .controls :is(.hadhr-skip,#playerSpeedBtn,#playBtn,#xpMenuBtn,#juzFollowToggle):hover{background:var(--surface-2);transform:none}
 .controls #playBtn{position:relative;width:46px!important;height:46px!important;font-size:0!important;transform:none}
 .controls #playBtn:not(.is-loading)::before{content:"";width:18px;height:20px;background:currentColor;clip-path:polygon(12% 3%,96% 50%,12% 97%);margin-inline-start:2px}
-.controls #playBtn[aria-label="Pause"]:not(.is-loading)::before{clip-path:polygon(12% 6%,39% 6%,39% 94%,12% 94%,12% 6%,61% 6%,88% 6%,88% 94%,61% 94%,61% 6%);margin:0}
+.controls #playBtn[aria-label="Pause"]:not(.is-loading)::before{clip-path:none;background:linear-gradient(to right,transparent 12%,currentColor 12% 39%,transparent 39% 61%,currentColor 61% 88%,transparent 88%);height:17px;margin:0}
 .controls #juzFollowToggle{padding:0 7px;min-height:44px;border-radius:8px;color:var(--text-muted);font-size:12px}
 .controls #juzFollowToggle[aria-pressed="true"]{background:linear-gradient(transparent 20%,var(--accent-soft) 20% 80%,transparent 80%);color:var(--accent)}
 .controls #xpMenuBtn{width:36px!important}

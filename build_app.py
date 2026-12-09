@@ -4976,21 +4976,25 @@ audio.addEventListener('timeupdate', () => {
   scheduleSaveResume();
 });
 
+function syncHadhrPlayButton() {
+  const playing = !audio.paused && !audio.ended;
+  playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
 audio.addEventListener('play', () => {
   revealPlaybackChrome();
-  playBtn.innerHTML = '&#10074;&#10074;';
+  syncHadhrPlayButton();
   applyPlaybackSpeed(speedSelect ? speedSelect.value : (localStorage.getItem('quran-playback-speed') || '1'));
 });
 audio.addEventListener('pause', () => {
   readerStopHighlightClock();updateHighlight();
-  playBtn.innerHTML = '&#9658;';
+  syncHadhrPlayButton();
   saveResumeState();
   scheduleChromeConceal();
 });
 audio.addEventListener('ended',()=>{
   readerStopHighlightClock();
   const singleWord=!!tapFrameId;cancelTapWordStop();
-  updateHighlight();playBtn.innerHTML='&#9658;';saveResumeState();if(!singleWord)readerAdvancePlayback(true);
+  updateHighlight();syncHadhrPlayButton();saveResumeState();if(!singleWord)readerAdvancePlayback(true);
 });
 audio.addEventListener('seeked',()=>{if(readerSkipAds())return;lastScrollKey='';updateHighlight();});
 audio.addEventListener('playing',()=>{lastScrollKey='';updateHighlight();readerStartHighlightClock();});
