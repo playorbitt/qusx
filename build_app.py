@@ -1295,7 +1295,7 @@ html = """<!DOCTYPE html>
   #readerSidebar { position:fixed; top:var(--reader-header); left:0; bottom:0; width:var(--reader-nav);
     background:var(--surface); border-right:1px solid var(--border); z-index:50;
     padding:18px 14px 150px; overflow:auto; direction:ltr; font:14px/1.5 system-ui,sans-serif; }
-  #readerSidebar[hidden],#readerShade[hidden] { display:none; }
+  #readerSidebar[hidden] { display:none; }
   #readerSidebar h2 { font-size:16px; margin:0 0 14px; }
   .reader-nav-tabs { display:flex; gap:5px; margin-bottom:12px; }
   .reader-nav-tabs button { flex:1; padding:8px 5px; }
@@ -1324,9 +1324,6 @@ html = """<!DOCTYPE html>
   .controls .scrubber,.controls .controls-row { max-width:920px; }
   .controls-reveal { display:none!important; }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  @media(min-width:900px) {
-    body.reader-nav-open { padding-left:calc(var(--reader-nav) + 24px); }
-  }
   @media(max-width:899px) {
     #readerHeader { padding:0 10px; gap:7px; }
     #readerHeader .brand-ar { font-size:18px; }
@@ -1336,7 +1333,6 @@ html = """<!DOCTYPE html>
     #readerHeader .chrome-primary #browseModeSelect { display:none; }
     #readerHeader .chrome-primary #surahSelect,#readerHeader .chrome-primary #juzSelect { min-width:0; width:100%; font-size:12px; padding:5px 2px; }
     #readerSidebar { width:min(320px,88vw); bottom:0; box-shadow:10px 0 30px #0002; }
-    #readerShade { position:fixed; inset:var(--reader-header) 0 0; background:#0005; z-index:45; }
     body { padding:calc(var(--reader-header) + 10px) 10px 150px; }
     #readerHeading { padding:12px 0; }
     #readerHeading h1 { font-size:22px; }
@@ -1419,7 +1415,6 @@ html = """<!DOCTYPE html>
   .reader-mode-tools .experience-toggle button{font-size:12px;white-space:nowrap}
   .reader-mode-tools .experience-toggle button.on{background:var(--accent-soft);color:var(--accent)}
   body.reader-translation .reader-reading-only{display:none}
-  @media(min-width:900px){body.reader-nav-open{padding-left:calc(var(--reader-nav) + 26px);padding-right:26px}}
   @media(max-width:899px){
     #readerHeader .surah-picker{width:auto;flex:1;min-width:0}
     #readerHeader .brand-ar{font-size:17px}
@@ -1590,10 +1585,6 @@ html = """<!DOCTYPE html>
   }
   body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-page:is([data-page-num="1"],[data-page-num="2"]),
   body:not(.reader-translation) .mushaf-pages.page-mode .mushaf-page.is-visible:is([data-page-num="1"],[data-page-num="2"]) { display:flex; }
-  /* Desktop with the navigation sidebar open: the player spans only the reading area, not under the sidebar. */
-  @media(min-width:900px){
-    body.reader-nav-open .controls { left:calc(50% + var(--reader-nav) / 2) !important; width:calc(100% - var(--reader-nav)) !important; }
-  }
   body.reader-translation .qv-arabic { text-align:center !important; text-align-last:center !important; }
   #readerHeading, #readerModeBar, .page-nav.visible { margin-inline:auto; }
   @media(min-width:381px) and (max-width:899px){
@@ -1682,7 +1673,7 @@ html = """<!DOCTYPE html>
   .untimed { opacity:.45; filter:grayscale(1); }
   /* Full-screen reading: everything but the Quran text hides; a small play and exit stay. */
   body.immersive #readerHeader, body.immersive #readerModeBar, body.immersive #readerHeading, body.immersive .page-nav,
-  body.immersive .controls, body.immersive #readerSidebar, body.immersive #readerShade, body.immersive .load-status { display:none !important; }
+  body.immersive .controls, body.immersive #readerSidebar, body.immersive .load-status { display:none !important; }
   body.immersive { padding-top:12px !important; }
   /* The new controls read left to right even though the page is right to left. */
   .xp-menu, .xp-toast, .xp-card, .xp-help, .page-float, .xp-immersive-bar { direction:ltr; }
@@ -1703,22 +1694,12 @@ __HADHR_SHELL_CSS__
 </head>
 <body>
 
-<div id="readerHeader"><button type="button" class="reader-nav-toggle" id="readerNavToggle" aria-label="Toggle navigation" aria-controls="readerSidebar" aria-expanded="false">☰</button>
-<div class="brand">
-  <span class="brand-ar" lang="en">Hadhr</span>
-  <span class="brand-en">Quran Reader</span>
-</div>
+<div id="readerHeader">
+<button type="button" class="reader-nav-toggle" id="readerNavToggle" aria-controls="readerSidebar" aria-haspopup="dialog" aria-expanded="false">Browse</button>
 <span id="hadhrShellTitle">Mushaf</span>
 <div class="surah-picker">
   <div class="chrome-primary">
-    <select id="browseModeSelect" title="Browse by surah or by juz" aria-label="Browse mode">
-      <option value="surah">Surah</option>
-      <option value="juz">Juz</option>
-    </select>
-    <select id="surahSelect" aria-label="Surah"></select>
-    <select id="juzSelect" style="display:none" title="Juz" aria-label="Juz"></select>
-    <button type="button" class="chrome-icon-btn" id="xpImmersiveBtn" title="Full-screen reading" aria-label="Full-screen reading">&#x26F6;</button>
-    <button type="button" class="chrome-icon-btn chrome-more-btn" id="chromeMoreBtn" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="chromeMore">&#9881;</button>
+    <button type="button" class="chrome-icon-btn chrome-more-btn" id="chromeMoreBtn" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="chromeMore"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h7m4 0h5M4 12h3m4 0h9M4 17h11m4 0h1M11 5v4m-4 1v4m8 1v4"/></svg></button>
     <button type="button" class="chrome-icon-btn theme-toggle" id="themeToggle" title="Toggle light/dark" aria-label="Toggle light/dark theme">&#9789;</button>
   </div>
   <div class="chrome-more" id="chromeMore" hidden><h2 class="reader-settings-heading">Reading settings</h2><details id="readerStudyTools" class="settings-advanced"><summary>Study tools</summary></details>
@@ -1730,7 +1711,31 @@ __HADHR_SHELL_CSS__
       <label for="fontSelect">Font</label>
       <select id="fontSelect" title="Unicode text font for Letter/Word modes"></select>
     </div>
+    <details id="readerProgressTools" class="settings-advanced"><summary>Listening progress</summary>
+  <div id="juzProgressCard" aria-label="Juz progress" hidden>
+    <span id="juzProgressLabel"></span>
+    <div class="juz-progress-actions">
+      <button type="button" id="juzProgressContinue">Continue</button>
+      <button type="button" id="juzProgressGap" hidden>Play missed passage</button>
+      <details id="juzProgressOverview"><summary>All 30 juz</summary><div id="juzProgressPanel">
+        <div id="juzProgressSummary"></div><div id="juzProgressList"></div>
+        <button type="button" id="juzProgressRead">Mark current ayah read</button>
+        <button type="button" id="juzProgressExport">Export</button>
+        <button type="button" id="juzProgressImport">Import</button>
+        <input id="juzProgressFile" type="file" accept="application/json,.json" hidden>
+        <p id="juzProgressStatus" role="status"></p>
+      </div></details>
+    </div>
+  </div>
+    </details>
+    <button type="button" id="xpImmersiveBtn" class="settings-action">Full-screen reading</button>
     <details class="settings-advanced"><summary>Advanced</summary>
+    <div class="chrome-more-row">
+      <label>Jump to</label>
+      <select id="browseModeSelect" title="Browse by surah or by juz" aria-label="Browse mode"><option value="surah">Surah</option><option value="juz">Juz</option></select>
+      <select id="surahSelect" aria-label="Surah"></select>
+      <select id="juzSelect" style="display:none" title="Juz" aria-label="Juz"></select>
+    </div>
     <div class="chrome-more-row">
       <label for="layoutSelect">Edition</label>
       <select id="layoutSelect" title="Print edition — authentic page and line composition"></select>
@@ -1818,14 +1823,12 @@ __HADHR_SHELL_CSS__
   </div>
 </div>
 </div>
-<div id="readerShade" hidden></div>
-<aside id="readerSidebar" aria-label="Quran navigation" hidden>
-  <div class="hadhr-nav-brand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Hadhr</div>
-  <h2>Navigate the Quran</h2>
+<dialog id="readerSidebar" aria-labelledby="readerBrowseTitle" hidden>
+  <div class="reader-browse-head"><h2 id="readerBrowseTitle">Browse Quran</h2><button type="button" id="readerBrowseClose" aria-label="Close browse" autofocus>&#215;</button></div>
   <input type="search" id="readerSearch" placeholder="Search surah" aria-label="Search navigation">
   <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Surahs</button><button type="button" id="readerJuz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg>Juz</button><button type="button" id="readerSaved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Saved</button></div>
   <nav id="readerNavList" aria-label="Reader locations"></nav>
-</aside>
+</dialog>
 <section id="hadhrJuzAlbum" hidden aria-labelledby="hadhrAlbumTitle">
   <button type="button" id="hadhrAlbumBack" aria-label="Back to Mushaf">&#8249; Mushaf</button>
   <div class="hadhr-album-lead">
@@ -1841,21 +1844,6 @@ __HADHR_SHELL_CSS__
   <p id="hadhrAlbumStatus" role="status"></p>
 </section>
 <div id="readerModeBar" class="quiet-reader">
-  <div id="juzProgressCard" aria-label="Juz progress" hidden>
-    <span id="juzProgressLabel"></span>
-    <div class="juz-progress-actions">
-      <button type="button" id="juzProgressContinue">Continue</button>
-      <button type="button" id="juzProgressGap" hidden>Play missed passage</button>
-      <details id="juzProgressOverview"><summary>Progress</summary><div id="juzProgressPanel">
-        <div id="juzProgressSummary"></div><div id="juzProgressList"></div>
-        <button type="button" id="juzProgressRead">Mark current ayah read</button>
-        <button type="button" id="juzProgressExport">Export</button>
-        <button type="button" id="juzProgressImport">Import</button>
-        <input id="juzProgressFile" type="file" accept="application/json,.json" hidden>
-        <p id="juzProgressStatus" role="status"></p>
-      </div></details>
-    </div>
-  </div>
   <div class="view-switch" id="viewSwitch" role="group" aria-label="View"><button type="button" data-view="read" aria-pressed="false" title="Uninterrupted Quran reading">Read</button><button type="button" data-view="follow" aria-pressed="false" title="Follow the recitation word by word">Follow</button><button type="button" data-view="explore" aria-pressed="false" title="Tap a word to study it">Explore</button><button type="button" data-view="translate" aria-pressed="false" title="Verse by verse with translation">Translate</button></div><div class="reader-mode-switch legacy-view" role="group" aria-label="Reading view"><button type="button" id="readerTranslationMode" aria-pressed="false">Translation</button><button type="button" id="readerReadingMode" aria-pressed="true">Reading</button></div><div class="reader-mode-tools"><button type="button" id="readerGlossToggle" aria-pressed="false">Word meanings</button><select id="readerGlossLanguage" aria-label="Spoken meaning language" hidden><option value="en">English</option><option value="hi">Hindi</option></select><button type="button" id="readerQuickSettings" aria-label="Reader settings">⚙</button><div class="mode-toggle experience-toggle legacy-view" aria-label="Reading experience">
     <button id="experienceRead" class="on" title="Uninterrupted Quran reading">Read</button>
     <button id="experienceFollow" title="Follow the recitation">Follow</button>
@@ -1920,7 +1908,7 @@ __HADHR_SHELL_CSS__
       <option value="1.25">1.25×</option>
     </select>
     <span class="time" id="curTime">0:00</span>
-    <input type="range" id="seek" min="0" max="1000" value="0">
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Playback position">
     <span class="time" id="totTime">0:00</span>
   </div>
   
@@ -5241,14 +5229,22 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
     const saved = JSON.parse(localStorage.getItem('qusx-reader-bookmarks') || '[]');
     if (Array.isArray(saved)) readerBookmarks = saved.filter(x => typeof x === 'string' && /^[0-9]+:[0-9]+$/.test(x));
   } catch (_) {}
+  const browseDialog=readerUI('readerSidebar'), browseToggle=readerUI('readerNavToggle');
   function readerSidebar(open) {
-    readerUI('readerSidebar').hidden = !open;
-    readerUI('readerShade').hidden = !open || innerWidth >= 900;
-    document.body.classList.toggle('reader-nav-open', open);
-    readerUI('readerNavToggle').setAttribute('aria-expanded', String(open));
-    requestAnimationFrame(()=>{syncReaderChromeInsets();markShortMushafLines();});
+    if(open===browseDialog.open)return;
+    if(open){
+      if(!chromeMoreEl.hidden) chromeMoreBtn.click();
+      browseDialog.hidden=false;
+      readerNav();
+      browseDialog.showModal();
+    }else{
+      browseDialog.close();
+      browseDialog.hidden=true;
+    }
+    browseToggle.setAttribute('aria-expanded',String(open));
   }
   function readerNav() {
+    if(browseDialog.hidden)return;
     const list = readerUI('readerNavList');
     const term = readerUI('readerSearch').value.trim().toLowerCase();
     list.replaceChildren();
@@ -5273,7 +5269,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
       if(current)btn.setAttribute('aria-current','true');
       btn.onclick=()=>{
         if(readerTab==='juz'){
-          if(innerWidth<900)readerSidebar(false);
+          readerSidebar(false);
           openHadhrJuzAlbum(+item.key);
         }else{
           closeHadhrJuzAlbum(false);
@@ -5326,12 +5322,18 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
         seekVerseStart(idx,false);
         saveResumeState();
       }
-      if(innerWidth<900)readerSidebar(false);
+      readerSidebar(false);
     }catch(e){readerUI('readerNotice').textContent=e.message||String(e);}
     finally{readerBusy=false;readerLastLocation='';readerSync(currentVerseIdx);readerNav();}
   }
   readerUI('readerNavToggle').onclick=()=>readerSidebar(readerUI('readerSidebar').hidden);
-  readerUI('readerShade').onclick=()=>readerSidebar(false);
+  readerUI('readerBrowseClose').onclick=()=>readerSidebar(false);
+  browseDialog.addEventListener('cancel',e=>{e.preventDefault();readerSidebar(false);});
+  browseDialog.addEventListener('click',e=>{
+    if(e.target!==browseDialog)return;
+    const box=browseDialog.getBoundingClientRect();
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)readerSidebar(false);
+  });
   readerUI('readerSurahs').onclick=()=>readerSetTab('surah');
   readerUI('readerJuz').onclick=()=>readerSetTab('juz');
   readerUI('readerSaved').onclick=()=>readerSetTab('saved');
@@ -5351,10 +5353,6 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
     try{await navigator.clipboard.writeText(url.href);readerUI('readerNotice').textContent='Verse link copied.';}
     catch(_){history.replaceState(null,'',url);readerUI('readerNotice').textContent='Verse link is in the address bar.';}
   };
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&innerWidth<900)readerSidebar(false);});
-  const readerMedia=matchMedia('(min-width:900px)');
-  readerMedia.addEventListener('change',e=>readerSidebar(e.matches));
-  readerSidebar(readerMedia.matches);readerNav();
   // Existing native selectors remain available and govern reciter restrictions.
   const readerObserver=new MutationObserver(()=>readerNav());
   readerObserver.observe(surahSelect,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
@@ -5797,12 +5795,12 @@ function xpSetSleep(mode) {
 
 // --- player menu (repeat, loop, sleep) ------------------------------------------------
 const xpMenuBtn = document.createElement('button');
-xpMenuBtn.id = 'xpMenuBtn'; xpMenuBtn.type = 'button'; xpMenuBtn.title = 'Repeat, loop and sleep timer';
-xpMenuBtn.setAttribute('aria-label', 'Repeat, loop and sleep timer'); xpMenuBtn.textContent = '🔁';
+xpMenuBtn.id = 'xpMenuBtn'; xpMenuBtn.type = 'button'; xpMenuBtn.title = 'Playback options';
+xpMenuBtn.setAttribute('aria-label', 'Playback options'); xpMenuBtn.textContent = '🔁';
 nextAyahBtn.after(xpMenuBtn);
 const xpMenu = document.createElement('div');
 xpMenu.className = 'xp-menu'; xpMenu.id = 'xpMenu'; xpMenu.hidden = true;
-xpMenu.setAttribute('role', 'dialog'); xpMenu.setAttribute('aria-label', 'Repeat, loop and sleep timer');
+xpMenu.setAttribute('role', 'dialog'); xpMenu.setAttribute('aria-label', 'Playback options');
 xpMenu.innerHTML =
   '<h3>Repeat each ayah</h3><div class="xp-chips" data-k="repeat">' +
     '<button data-v="0">Off</button><button data-v="2">2×</button><button data-v="3">3×</button><button data-v="5">5×</button><button data-v="-1">∞</button></div>' +
@@ -5812,6 +5810,9 @@ xpMenu.innerHTML =
   '<h3>Sleep timer</h3><div class="xp-chips" data-k="sleep">' +
     '<button data-v="">Off</button><button data-v="surah">End of surah</button><button data-v="15">15 min</button><button data-v="30">30 min</button><button data-v="60">60 min</button></div>' +
   '<div class="xp-status" id="xpStatus"></div>';
+const xpSpeed=document.createElement('label');
+xpSpeed.className='xp-speed'; xpSpeed.append('Playback speed',document.getElementById('speedSelect'));
+xpMenu.prepend(xpSpeed);
 document.body.append(xpMenu);
 function xpRenderMenu() {
   for (const b of xpMenu.querySelectorAll('[data-k="repeat"] button')) b.setAttribute('aria-pressed', String(Number(b.dataset.v) === xpState.repeat));
@@ -5973,7 +5974,7 @@ setInterval(xpSyncPaging, 400); window.addEventListener('resize', xpSyncPaging);
   document.addEventListener('touchcancel', () => finish(x1, y1), { passive: true });  // browser took over the gesture
 })();
 document.addEventListener('keydown', e => {
-  if ((e.target.closest && e.target.closest('input, select, textarea')) || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (browseDialog.open || (e.target.closest && e.target.closest('input, select, textarea')) || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'Escape' && document.body.classList.contains('immersive')) xpSetImmersive(false);
   if (pageViewMode !== 'page' || document.body.classList.contains('reader-translation')) return;
   if (e.key === 'ArrowLeft') { goMushafPage(1); e.preventDefault(); }
@@ -6017,7 +6018,7 @@ function xpSetImmersive(on) {
   } catch (_) {}
   xpSyncPaging();
 }
-document.getElementById('xpImmersiveBtn').onclick = () => xpSetImmersive(true);
+document.getElementById('xpImmersiveBtn').onclick = () => {if(!chromeMoreEl.hidden)chromeMoreBtn.click();xpSetImmersive(true);};
 xpBarExit.onclick = () => xpSetImmersive(false);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('immersive')) xpSetImmersive(false); });
 

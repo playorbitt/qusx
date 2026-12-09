@@ -1,4 +1,4 @@
-/* Apple Music-inspired shell. The printed-page renderer is unchanged. */
+/* Hadhr reading shell; the printed Mushaf and playback engine are unchanged. */
 :root[data-theme="light"] {
   --bg:#fff;--surface:#fff;--surface-2:#f5f5f7;--border:#e5e5e7;
   --text:#1d1d1f;--text-muted:#6e6e73;--hadhr-sidebar:#f7f7f8;
@@ -8,70 +8,42 @@
   --hadhr-sidebar:#222224;--hadhr-selected:#353538;
   --hadhr-action:#79b5ff;--hadhr-glass:#262628ef;
 }
-#readerHeader,.controls,#readerSidebar,#readerHeading,#readerModeBar {
-  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
-}
-#readerHeader { background:var(--bg); }
-#readerHeader .brand-ar { font:750 23px/1.1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; letter-spacing:-.045em; color:var(--text); }
-#readerHeader .brand-en { display:none; }
-#readerSidebar{background:var(--hadhr-sidebar);padding:22px 19px 32px;}
-.hadhr-nav-brand{display:flex;align-items:center;gap:8px;color:var(--text);font-size:27px;font-weight:750;letter-spacing:-.06em;line-height:1.15;margin:5px 7px 23px;}
-.hadhr-nav-brand svg{width:24px;height:24px;flex:none}
-#readerSidebar h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-#readerSearch{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px 9px;margin:0 0 12px;font-size:14px;}
-#readerSidebar .reader-nav-tabs{display:grid;gap:3px;margin:0 0 18px;}
-#readerSidebar .reader-nav-tabs button{border:0;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;padding:7px 10px;font-size:14px;font-weight:500;line-height:22px;color:var(--text);border-radius:8px;}
-#readerSidebar .reader-nav-tabs button svg{width:17px;height:17px;flex:none;color:var(--hadhr-action);}
-#readerSidebar .reader-nav-tabs button:is(:hover,[aria-pressed="true"]){background:var(--hadhr-selected);color:var(--text);}
-#readerSidebar .reader-nav-tabs button[aria-pressed="true"]{font-weight:650;}
-#readerNavList{border-top:1px solid var(--border);padding-top:8px;}
-#readerNavList button{padding:6px 8px;min-height:36px;}
-#readerNavList button[aria-current="true"]{background:var(--hadhr-selected);color:var(--text);font-weight:650;}
-#readerHeading{max-width:860px;}
-#readerHeading h1{font:700 29px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;letter-spacing:-.035em;}
-#readerHeading .reader-ar-title{order:3;}
-#readerHeading #readerChapterMeta{order:4;font-variant-numeric:tabular-nums;}
-.controls{direction:ltr;left:50%!important;bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(700px,calc(100vw - 20px))!important;
-  border:1px solid var(--border);border-radius:32px;background:var(--hadhr-glass);backdrop-filter:blur(20px) saturate(145%);
-  box-shadow:0 7px 30px #0002;padding:6px 12px!important;}
-.controls .controls-row{margin-inline:auto;}
-.controls #playBtn{background:var(--text);color:var(--bg);box-shadow:none;}
-.controls #juzFollowToggle{border-radius:100px;font-weight:600;}
-.controls #curTime,.controls #totTime{font-variant-numeric:tabular-nums;}
-.controls #seek{accent-color:var(--text);}
-@media(min-width:900px){
-  :root{--reader-nav:260px;}
-  body.reader-nav-open:not(.immersive){padding-left:calc(var(--reader-nav) + 40px);padding-right:40px;}
-  body.reader-nav-open #readerSidebar{top:0;}
-  body.reader-nav-open #readerHeader{left:var(--reader-nav);padding-inline:40px;}
-  body.reader-nav-open #readerHeader .brand{display:none;}
-  body.reader-nav-open:not(.immersive) .controls{left:calc(50% + var(--reader-nav)/2)!important;width:min(700px,calc(100vw - var(--reader-nav) - 32px))!important;}
-  .controls .controls-row{gap:8px;justify-content:center;}
-  .controls .info-bar{display:flex!important;max-width:145px;flex:0 1 145px;overflow:hidden;gap:7px;}
-  .controls .info-avatar{background:var(--hadhr-selected);color:var(--text);box-shadow:none;}
-  .controls .info-text{min-width:0;}
-  .controls .info-name,.controls .info-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  #readerHeading h1{font-size:34px!important;}
-}
-@media(max-width:899px){
-  #readerHeading h1{font-size:25px!important;}
-  .controls{border-radius:24px;}
-}
-@media(max-width:400px){
-  .controls .controls-row{display:grid!important;grid-template-columns:38px 30px 38px 30px 30px minmax(0,1fr) 64px!important;grid-template-areas:"speed prev play next menu . follow" "start seek seek seek seek seek end"!important;gap:3px 4px!important;}
-  #juzFollowToggle{grid-area:follow;}
-  .controls .time{min-width:0;}
-}
 
-.page-nav #pageLabel{display:inline-flex;align-items:center;justify-content:center;width:auto!important;height:26px!important;padding:0 5px;border:0;background:none;color:inherit;font:inherit!important;white-space:nowrap;}
-.page-nav #pageLabel:hover:not(:disabled){background:var(--surface-2);color:var(--hadhr-action);}
-.page-nav #pageLabel:disabled{opacity:1;}
-
-/* Measured against Apple Music at 1440 px: 260 px rail, 40 px content
-   inset, 34 px headings, 668 x 56 px floating player and 46 px track rows. */
-#hadhrShellTitle{display:none;}
-#readerSidebar .hadhr-nav-brand{margin-bottom:25px;}
-#readerSidebar .reader-nav-tabs button{min-height:36px;}
+#readerHeader,.controls,#readerSidebar{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+#readerHeader{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;background:var(--bg);height:48px!important;padding-inline:clamp(12px,3vw,32px)}
+#hadhrShellTitle{font-size:15px;font-weight:720;letter-spacing:-.015em}
+#readerHeader .surah-picker{width:auto;justify-self:end}
+#readerHeader .chrome-primary{justify-content:end}
+#readerHeader #chromeMoreBtn{display:grid;place-items:center}
+#readerHeader :is(#readerNavToggle,#chromeMoreBtn){min-height:44px;min-width:44px;padding:0 6px;border:0;background:none;color:var(--hadhr-action)}
+#readerHeader #readerNavToggle{justify-self:start;font-size:14px;font-weight:650;margin-inline-start:-6px}
+#readerHeader #chromeMoreBtn{font-size:19px}
+#readerHeader .chrome-more{top:54px;bottom:auto;right:clamp(8px,3vw,30px);width:min(372px,calc(100vw - 20px));max-height:calc(100dvh - 64px);border-radius:16px;padding:14px;box-shadow:0 10px 28px #0003;overscroll-behavior:contain}
+#readerModeBar.quiet-reader{display:none}
+#readerProgressTools{margin-top:10px}
+#readerProgressTools:not(:has(#juzProgressCard:not([hidden]))){display:none}
+#readerProgressTools #juzProgressCard{display:block;padding-block:3px 8px}
+#readerProgressTools #juzProgressCard[hidden]{display:none!important}
+#readerProgressTools .juz-progress-actions{margin-top:7px}
+#readerProgressTools #juzProgressOverview{flex-basis:100%}
+#readerProgressTools #juzProgressPanel{position:static;width:100%;padding:8px 0;border:0;box-shadow:none}
+#readerProgressTools #juzProgressLabel{color:var(--text-muted)}
+body.hadhr-album-open{padding-top:60px}
+#readerSidebar{inset:55px auto auto clamp(9px,3vw,30px);margin:0;width:min(356px,calc(100vw - 18px));max-height:calc(100dvh - 70px);border:1px solid var(--border);border-radius:18px;padding:13px 15px;background:var(--bg);color:var(--text);box-shadow:0 12px 36px #0003}
+#readerSidebar::backdrop{background:#0005}
+#readerSidebar .reader-browse-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#readerSidebar h2{margin:0;font-size:18px;font-weight:720;letter-spacing:-.025em}
+#readerBrowseClose{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--text-muted);font-size:25px;cursor:pointer}
+#readerSearch{min-height:40px;font-size:16px;padding:6px 10px;margin:0 0 10px}
+#readerSidebar .reader-nav-tabs{display:flex;gap:4px;margin:0 0 9px;padding:3px;background:var(--surface-2);border-radius:10px}
+#readerSidebar .reader-nav-tabs button{min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--text-muted);font-size:13px}
+#readerSidebar .reader-nav-tabs button[aria-pressed="true"]{background:var(--bg);color:var(--text);font-weight:650;box-shadow:0 1px 4px #0002}
+#readerSidebar .reader-nav-tabs button svg{display:none}
+#readerNavList button{min-height:44px;padding:6px}
+#readerNavList button[aria-current="true"]{background:var(--surface-2);color:var(--text);font-weight:650}
+.page-nav #pageLabel{display:inline-flex;align-items:center;justify-content:center;width:auto!important;height:28px!important;padding:0 6px;border:0;background:none;color:inherit;font:inherit!important;white-space:nowrap}
+.page-nav #pageLabel:hover:not(:disabled){background:var(--surface-2);color:var(--hadhr-action)}
+.page-nav #pageLabel:disabled{opacity:1}
 #hadhrJuzAlbum[hidden]{display:none!important;}
 body.hadhr-album-open #readerModeBar,
 body.hadhr-album-open #readerHeading,
@@ -107,36 +79,6 @@ body.hadhr-album-open .credit{display:none!important;}
 .hadhr-album-track span:nth-child(1),.hadhr-album-track span:nth-child(3){color:var(--text-muted);font-variant-numeric:tabular-nums;}
 .hadhr-album-track span[lang="ar"]{font-size:17px;min-width:74px;text-align:right;}
 #hadhrAlbumStatus:not(:empty){color:var(--text-muted);}
-.controls{border-radius:100px;}
-.controls #prevAyahBtn,.controls #nextAyahBtn,.controls #xpMenuBtn{font-size:0!important;display:grid;place-items:center;border:0;background:none;}
-.controls #prevAyahBtn::after,.controls #nextAyahBtn::after,.controls #xpMenuBtn::after{content:"";width:18px;height:18px;background:currentColor;}
-.controls #nextAyahBtn::after{clip-path:polygon(0 18%,52% 50%,0 82%,0 18%,51% 18%,100% 50%,51% 82%,51% 18%);}
-.controls #prevAyahBtn::after{clip-path:polygon(0 18%,52% 50%,0 82%,0 18%,51% 18%,100% 50%,51% 82%,51% 18%);transform:rotate(180deg);}
-.controls #xpMenuBtn::after{width:14px;height:12px;clip-path:polygon(0 0,15% 0,15% 12%,0 12%,0 0,28% 0,100% 0,100% 12%,28% 12%,28% 0,0 43%,15% 43%,15% 55%,0 55%,0 43%,28% 43%,100% 43%,100% 55%,28% 55%,28% 43%,0 86%,15% 86%,15% 99%,0 99%,0 86%,28% 86%,100% 86%,100% 99%,28% 99%,28% 86%);}
-.controls #playBtn{color:var(--text);background:transparent;border:0;font-size:19px!important;}
-.controls #seek{height:8px!important;}
-@media(min-width:900px){
-  body.reader-nav-open #readerHeader{height:82px!important;background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:0;}
-  body.reader-nav-open #hadhrShellTitle{display:block;margin-right:auto;font-size:34px;font-weight:700;letter-spacing:-.035em;}
-  body.reader-nav-open #readerHeader .surah-picker{width:auto;max-width:48%;}
-  body.reader-nav-open #readerHeader .chrome-primary{min-width:0;}
-  body.reader-nav-open:not(.immersive){padding-top:92px;}
-  body.reader-nav-open.hadhr-album-open{padding-top:75px;}
-  body.reader-nav-open:not(.immersive) .controls{width:min(668px,calc(100vw - var(--reader-nav) - 30px))!important;}
-  .controls{width:min(668px,calc(100vw - 30px))!important;bottom:max(18px,env(safe-area-inset-bottom,0px));height:56px;}
-  .controls .controls-row{display:grid!important;grid-template-columns:25px 34px 25px 34px 31px minmax(70px,1fr) 34px minmax(34px,100px) 35px 62px 26px;gap:4px 5px!important;height:100%;align-items:center;grid-template-areas:"prev play next . . meta meta meta . follow menu" ". . . speed start seek seek seek end follow menu";}
-  .controls .info-bar{grid-area:meta;max-width:none;justify-self:center;}
-  .controls .info-avatar{display:none;}
-  .controls #prevAyahBtn{grid-area:prev;align-self:end;}
-  .controls #playBtn{grid-area:play;align-self:end;}
-  .controls #nextAyahBtn{grid-area:next;align-self:end;}
-  .controls #xpMenuBtn{grid-area:menu;}
-  .controls #juzFollowToggle{grid-area:follow;}
-  .controls #speedSelect{grid-area:speed;height:19px;}
-  .controls #curTime{grid-area:start;}
-  .controls #seek{grid-area:seek;margin:0;}
-  .controls #totTime{grid-area:end;}
-}
 @media(max-width:899px){
   .hadhr-album-lead{gap:22px;margin-bottom:26px;}
   .hadhr-album-art{width:min(37vw,190px);}
@@ -152,14 +94,29 @@ body.hadhr-album-open .credit{display:none!important;}
   .hadhr-album-track span[lang="ar"]{min-width:48px;font-size:15px;}
 }
 
-/* Keep every player control inside the measured pill. */
-@media(min-width:900px){
-  .controls{box-sizing:border-box;}
-  .controls .controls-row{grid-template-columns:25px 34px 25px 45px 31px minmax(70px,1fr) 34px minmax(34px,100px) 35px 62px 26px;grid-template-rows:21px 17px;align-content:center;grid-template-areas:"prev play next speed . meta meta meta . follow menu" "prev play next speed start seek seek seek end follow menu";}
-  .controls #prevAyahBtn,.controls #playBtn,.controls #nextAyahBtn{align-self:center;}
-  .controls #speedSelect{height:25px;}
-  body.reader-nav-open.hadhr-album-open{padding-top:16px;}
-  body.reader-nav-open.hadhr-album-open #readerHeader{display:none!important;}
-}
-@media(max-width:899px){body.hadhr-album-open #readerHeader{height:52px!important;}body.hadhr-album-open #readerHeader .brand{display:none;}body.hadhr-album-open #hadhrShellTitle{display:block;margin-right:auto;font-weight:750;letter-spacing:-.025em;font-size:20px;}body.hadhr-album-open #readerHeader .surah-picker{flex:0 1 auto;}body.hadhr-album-open #surahSelect,body.hadhr-album-open #juzSelect,body.hadhr-album-open #xpImmersiveBtn{display:none!important;}}
+.controls #prevAyahBtn,.controls #nextAyahBtn,.controls #xpMenuBtn{font-size:0!important;display:grid;place-items:center;border:0;background:none;}
+.controls #prevAyahBtn::after,.controls #nextAyahBtn::after,.controls #xpMenuBtn::after{content:"";width:18px;height:18px;background:currentColor;}
+.controls #nextAyahBtn::after{clip-path:polygon(0 18%,52% 50%,0 82%,0 18%,51% 18%,100% 50%,51% 82%,51% 18%);}
+.controls #prevAyahBtn::after{clip-path:polygon(0 18%,52% 50%,0 82%,0 18%,51% 18%,100% 50%,51% 82%,51% 18%);transform:rotate(180deg);}
+.controls #xpMenuBtn::after{width:14px;height:12px;clip-path:polygon(0 0,15% 0,15% 12%,0 12%,0 0,28% 0,100% 0,100% 12%,28% 12%,28% 0,0 43%,15% 43%,15% 55%,0 55%,0 43%,28% 43%,100% 43%,100% 55%,28% 55%,28% 43%,0 86%,15% 86%,15% 99%,0 99%,0 86%,28% 86%,100% 86%,100% 99%,28% 99%,28% 86%);}
 
+.controls{box-sizing:border-box;direction:ltr;left:50%!important;bottom:max(9px,env(safe-area-inset-bottom,0px));width:min(420px,calc(100vw - 16px))!important;border:1px solid var(--border);border-radius:24px;background:var(--hadhr-glass);backdrop-filter:blur(16px);box-shadow:0 4px 20px #0002;padding:3px 10px 5px!important}
+.controls .controls-row{display:grid!important;grid-template-columns:40px minmax(0,1fr) 44px 44px 44px minmax(0,1fr) 40px!important;grid-template-areas:"follow follow prev play next . menu" "start seek seek seek seek seek end"!important;column-gap:1px!important;row-gap:0!important;align-items:center;margin:auto}
+.controls #prevAyahBtn{grid-area:prev}.controls #playBtn{grid-area:play}.controls #nextAyahBtn{grid-area:next}
+.controls :is(#prevAyahBtn,#playBtn,#nextAyahBtn,#xpMenuBtn,#juzFollowToggle){width:44px!important;height:44px!important;min-height:44px;border:0;background:transparent;color:var(--text);justify-self:center}
+.controls #playBtn{font-size:21px!important;box-shadow:none}
+.controls #playBtn.is-loading::after{border-color:var(--text);border-right-color:transparent}
+.controls #xpMenuBtn{justify-self:end;color:var(--text-muted)}
+.controls #juzFollowToggle{grid-area:follow;justify-self:start;width:auto!important;border-radius:12px;padding:0 8px;font-weight:640;color:var(--hadhr-action)}
+.controls #juzFollowToggle[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.controls #curTime{grid-area:start}.controls #totTime{grid-area:end;text-align:right}
+.controls .time{min-width:0;color:var(--text-muted);font-variant-numeric:tabular-nums;font-size:11px}
+.controls #seek{grid-area:seek;width:100%;min-width:0;height:19px!important;margin:0;accent-color:var(--text)}
+.xp-menu{bottom:calc(var(--reader-bottom-inset,64px) + max(17px,env(safe-area-inset-bottom,0px)))}
+.xp-speed{display:flex;justify-content:space-between;align-items:center;padding-bottom:7px;border-bottom:1px solid var(--border)}
+.xp-speed select{width:auto;min-height:32px}
+body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text-muted)}
+@media(min-width:900px){.page-float.next{left:max(8px,calc(50% - 324px))}.page-float.prev{right:max(8px,calc(50% - 324px))}}
+#readerSidebar[open]{display:flex;flex-direction:column;overflow:hidden}
+#readerSidebar :is(.reader-browse-head,#readerSearch,.reader-nav-tabs){flex:none}
+#readerNavList{min-height:0;overflow:auto;overscroll-behavior:contain}

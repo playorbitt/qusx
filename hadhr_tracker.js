@@ -152,6 +152,7 @@ const HadhrCoverage = (() => {
   window.addEventListener('pagehide',()=>collect(true));
   function start(j,ref,at=null,file=null,autoplay=true){
     goal=j;
+    if(!el('chromeMore').hidden)el('chromeMoreBtn').click();
     if(autoplay&&document.body.dataset.view!=='follow')setFollow(true);
     const [s,a]=(ref||'').split(':').map(Number);
     return loadJuz(j,{keepPlaying:autoplay,resumeSurah:s||null,resumeAyah:a||null,resumeAt:at,resumeAudio:file}).finally(render);
