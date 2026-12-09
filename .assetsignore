@@ -20,3 +20,5 @@ local_para/*
 !local_alhadr/timings-v1/*.json
 !local_para/timings-v1/
 !local_para/timings-v1/*.json
+
+_routes.json

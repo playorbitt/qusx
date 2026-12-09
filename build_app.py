@@ -2156,6 +2156,25 @@ function readerAuditedAudioUrl(url,base,canPlayOgg=readerCanPlayOgg()){
 function readerCanPlayOgg(){
   try{return !!(typeof Audio!=='undefined'&&new Audio().canPlayType('audio/ogg; codecs="vorbis"'));}catch(_){return false;}
 }
+const LOCAL_AUDIO_RELEASES = [
+  { pack:'al-hadr', archive:'https://archive.org/download/QuranicRecitationAlHadr', file:/^juz-(0[1-9]|[12]\d|30)\.m4a$/ },
+  { pack:'para', archive:'https://archive.org/download/para-07', file:/^para-(0[1-9]|[12]\d|30)\.m4a$/ }
+];
+function hadhrMirrorAudio(url,host=globalThis.location?.hostname||'',origin=globalThis.location?.origin||'') {
+  if(host!=='hadhr.pages.dev'&&!host.endsWith('.hadhr.pages.dev'))return url;
+  for(const item of LOCAL_AUDIO_RELEASES){
+    const name=url.slice(item.archive.length+1);
+    if(url===item.archive+'/'+name&&item.file.test(name))return origin+'/recitation/v1/'+item.pack+'/'+name;
+  }
+  return url;
+}
+function hadhrArchiveAudio(url,origin=globalThis.location?.origin||'') {
+  for(const item of LOCAL_AUDIO_RELEASES){
+    const root=origin+'/recitation/v1/'+item.pack+'/';
+    if(url.startsWith(root)&&item.file.test(url.slice(root.length)))return item.archive+'/'+url.slice(root.length);
+  }
+  return null;
+}
 function normalizeLocalManifest(m) {
   const base = (m.audioBase || '').replace(/\/$/, '');
   m._remoteAudioBase = base || '';
@@ -2165,7 +2184,7 @@ function normalizeLocalManifest(m) {
   const fix = (p) => {
     if (!p) return p;
     const url=/^https?:\/\//i.test(p)?p:base+'/'+p.split('/').pop();
-    return readerAuditedAudioUrl(url,base,canPlayOgg);
+    return hadhrMirrorAudio(readerAuditedAudioUrl(url,base,canPlayOgg));
   };
   for (const t of (m.tracks || [])) t.audio = fix(t.audio);
   for (const sn of Object.keys(m.surahs || {})) {
@@ -2204,6 +2223,8 @@ function audioUrlWithExt(path, ext) {
 function nextAudioFallback(failedUrl, triedSet) {
   const name = audioBasename(failedUrl);
   if (!name) return null;
+  const original = hadhrArchiveAudio(failedUrl);
+  if (original && !triedSet.has(original)) return original;
   const currentExt = (name.match(/\.(ogg|opus|mp3|m4a)$/i) || [])[0] || '.ogg';
   if (!/^https?:\/\//i.test(failedUrl)) {
     const base = LOCAL_MANIFEST && LOCAL_MANIFEST._remoteAudioBase;

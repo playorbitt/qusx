@@ -95,3 +95,9 @@ Run the timing checks with node tests/timing-regression.cjs. After npm ci,
 run node tests/juz-tracker-e2e.cjs for a narrow-screen Chromium test using
 real manifests and range-served test audio.
 
+
+### Hosted recitation audio
+
+Hadhr on Cloudflare Pages streams the original Juz-sized AAC files through a same-origin route backed by the quran-recitations R2 bucket. Deployments bind that bucket as HADHR_AUDIO. Only the exact Al-Hadr and Para filenames are made available through the route. Native byte ranges allow short reads and accurate seeks; the original Internet Archive URLs remain the playback fallback. Desktop and other installs still use the original links. No audio is checked into this repository.
+
+Source uploads (both marked public domain): [Al-Hadr](https://archive.org/details/QuranicRecitationAlHadr) and [Para](https://archive.org/details/para-07).
