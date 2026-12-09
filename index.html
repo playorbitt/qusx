@@ -1798,6 +1798,36 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
 #readerSidebar[open]{display:flex;flex-direction:column;overflow:hidden}
 #readerSidebar :is(.reader-browse-head,#readerSearch,.reader-nav-tabs){flex:none}
 #readerNavList{min-height:0;overflow:auto;overscroll-behavior:contain}
+/* A narrow browser pane should feel like a reader, not a squeezed desktop. */
+@media(max-width:760px){
+  body:not(.immersive):not(.hadhr-album-open):not(.reader-translation):has(#pageNav.visible) #hadhrShellTitle{visibility:hidden}
+  body:not(.immersive):not(.hadhr-album-open):not(.reader-translation) #pageNav.visible{
+    position:fixed;z-index:61;top:0;left:50%;transform:translateX(-50%);
+    height:48px;margin:0!important;padding:0!important;gap:0!important;
+    direction:rtl;border:0;border-radius:0;background:transparent;color:var(--text)
+  }
+  body:has(#chromeMoreBtn[aria-expanded="true"]) #pageNav.visible{visibility:hidden}
+  #pageNav.visible #pagePrev,#pageNav.visible #pageNext{
+    display:grid!important;place-items:center;width:44px!important;height:44px!important;
+    border:0;color:var(--hadhr-action);border-radius:9px;font-size:0!important
+  }
+  #pageNav.visible #pagePrev::before{content:"\203a";font-size:24px}
+  #pageNav.visible #pageNext{order:2}
+  #pageNav.visible #pageNext::before{content:"\2039";font-size:24px}
+  #pageNav #pageLabel{
+    height:44px!important;min-width:0;max-width:112px;padding-inline:2px;
+    direction:ltr;letter-spacing:0;text-transform:none;
+    font:600 12px/1.2 system-ui,sans-serif!important
+  }
+  body.xp-paging:has(#pageNav.visible) .page-float{display:none}
+  .controls{
+    left:0!important;right:0;bottom:0;transform:none!important;width:auto!important;
+    background:var(--bg);border-width:1px 0 0;border-radius:0;
+    box-shadow:none;backdrop-filter:none;
+    padding:2px 10px calc(4px + env(safe-area-inset-bottom,0px))!important
+  }
+  .controls .controls-row{max-width:420px}
+}
 
 </style>
 <link rel="manifest" href="manifest.webmanifest">
