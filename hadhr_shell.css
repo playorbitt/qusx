@@ -63,3 +63,103 @@
   .controls .time{min-width:0;}
 }
 
+.page-nav #pageLabel{display:inline-flex;align-items:center;justify-content:center;width:auto!important;height:26px!important;padding:0 5px;border:0;background:none;color:inherit;font:inherit!important;white-space:nowrap;}
+.page-nav #pageLabel:hover:not(:disabled){background:var(--surface-2);color:var(--hadhr-action);}
+.page-nav #pageLabel:disabled{opacity:1;}
+
+/* Measured against Apple Music at 1440 px: 260 px rail, 40 px content
+   inset, 34 px headings, 668 x 56 px floating player and 46 px track rows. */
+#hadhrShellTitle{display:none;}
+#readerSidebar .hadhr-nav-brand{margin-bottom:25px;}
+#readerSidebar .reader-nav-tabs button{min-height:36px;}
+#hadhrJuzAlbum[hidden]{display:none!important;}
+body.hadhr-album-open #readerModeBar,
+body.hadhr-album-open #readerHeading,
+body.hadhr-album-open .verses,
+body.hadhr-album-open .mushaf-pages,
+body.hadhr-album-open .page-nav,
+body.hadhr-album-open .page-float,
+body.hadhr-album-open .load-status,
+body.hadhr-album-open .credit{display:none!important;}
+#hadhrJuzAlbum{width:100%;max-width:1300px;margin:0 auto;color:var(--text);direction:ltr;font:14px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+#hadhrAlbumBack{appearance:none;border:0;background:none;color:var(--hadhr-action);cursor:pointer;padding:2px 0 10px;font:600 13px/1.2 inherit;}
+.hadhr-album-lead{display:flex;gap:34px;align-items:flex-end;margin:0 0 40px;}
+.hadhr-album-art{position:relative;isolation:isolate;display:grid;place-content:center;text-align:center;width:270px;aspect-ratio:1;flex:none;overflow:hidden;color:#183d38;background:linear-gradient(145deg,#d7e8df,#91b1a3);border:1px solid #fff7;border-radius:11px;box-shadow:0 8px 24px #0003;}
+.hadhr-album-art::before,.hadhr-album-art::after{position:absolute;content:"";z-index:-1;inset:9%;border:1px solid currentColor;border-radius:5px;opacity:.27;}
+.hadhr-album-art::after{inset:12%;border-radius:50%;box-shadow:0 0 0 9px #ffffff35,0 0 0 15px #ffffff30;}
+.hadhr-album-art[data-tone="1"]{color:#573e2b;background:linear-gradient(145deg,#f0e7d4,#c3a887);}
+.hadhr-album-art[data-tone="2"]{color:#263f60;background:linear-gradient(145deg,#e1e9f2,#9faec9);}
+.hadhr-album-art[data-tone="3"]{color:#584263;background:linear-gradient(145deg,#eee1ec,#bba4c7);}
+.hadhr-album-art[data-tone="4"]{color:#5a4935;background:linear-gradient(145deg,#f2ecdb,#c8b79e);}
+.hadhr-album-art span{font-size:11px;letter-spacing:.28em;font-weight:750;}
+.hadhr-album-art strong{font:500 clamp(44px,8vw,83px)/1 Georgia,serif;}
+.hadhr-album-detail{display:flex;flex-direction:column;align-items:flex-start;min-width:0;}
+#hadhrAlbumTitle{font-size:26px;line-height:1.13;letter-spacing:-.026em;margin:0 0 3px;font-weight:750;}
+#hadhrAlbumTitle:focus:not(:focus-visible){outline:none;}
+#hadhrAlbumReciter{font-size:24px;letter-spacing:-.02em;}
+#hadhrAlbumCount{color:var(--text-muted);margin:3px 0 26px;}
+#hadhrAlbumPlay{border:0;background:var(--text);color:var(--bg);padding:8px 20px;min-height:36px;border-radius:100px;font-size:14px;font-weight:700;cursor:pointer;}
+#hadhrAlbumTracks{list-style:none;margin:0;padding:0;}
+#hadhrAlbumTracks li{border-top:1px solid var(--border);}
+#hadhrAlbumTracks li:last-child{border-bottom:1px solid var(--border);}
+.hadhr-album-track{width:100%;min-height:46px;display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:14px;align-items:center;text-align:left;background:transparent;color:var(--text);border:0;padding:3px 14px 3px 8px;font:inherit;cursor:pointer;}
+.hadhr-album-track:hover{background:var(--surface-2);}
+.hadhr-album-track span:nth-child(1),.hadhr-album-track span:nth-child(3){color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.hadhr-album-track span[lang="ar"]{font-size:17px;min-width:74px;text-align:right;}
+#hadhrAlbumStatus:not(:empty){color:var(--text-muted);}
+.controls{border-radius:100px;}
+.controls #prevAyahBtn,.controls #nextAyahBtn,.controls #xpMenuBtn{font-size:0!important;display:grid;place-items:center;border:0;background:none;}
+.controls #prevAyahBtn::after,.controls #nextAyahBtn::after,.controls #xpMenuBtn::after{content:"";width:18px;height:18px;background:currentColor;}
+.controls #nextAyahBtn::after{clip-path:polygon(0 18%,52% 50%,0 82%,0 18%,51% 18%,100% 50%,51% 82%,51% 18%);}
+.controls #prevAyahBtn::after{clip-path:polygon(0 18%,52% 50%,0 82%,0 18%,51% 18%,100% 50%,51% 82%,51% 18%);transform:rotate(180deg);}
+.controls #xpMenuBtn::after{width:14px;height:12px;clip-path:polygon(0 0,15% 0,15% 12%,0 12%,0 0,28% 0,100% 0,100% 12%,28% 12%,28% 0,0 43%,15% 43%,15% 55%,0 55%,0 43%,28% 43%,100% 43%,100% 55%,28% 55%,28% 43%,0 86%,15% 86%,15% 99%,0 99%,0 86%,28% 86%,100% 86%,100% 99%,28% 99%,28% 86%);}
+.controls #playBtn{color:var(--text);background:transparent;border:0;font-size:19px!important;}
+.controls #seek{height:8px!important;}
+@media(min-width:900px){
+  body.reader-nav-open #readerHeader{height:82px!important;background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:0;}
+  body.reader-nav-open #hadhrShellTitle{display:block;margin-right:auto;font-size:34px;font-weight:700;letter-spacing:-.035em;}
+  body.reader-nav-open #readerHeader .surah-picker{width:auto;max-width:48%;}
+  body.reader-nav-open #readerHeader .chrome-primary{min-width:0;}
+  body.reader-nav-open:not(.immersive){padding-top:92px;}
+  body.reader-nav-open.hadhr-album-open{padding-top:75px;}
+  body.reader-nav-open:not(.immersive) .controls{width:min(668px,calc(100vw - var(--reader-nav) - 30px))!important;}
+  .controls{width:min(668px,calc(100vw - 30px))!important;bottom:max(18px,env(safe-area-inset-bottom,0px));height:56px;}
+  .controls .controls-row{display:grid!important;grid-template-columns:25px 34px 25px 34px 31px minmax(70px,1fr) 34px minmax(34px,100px) 35px 62px 26px;gap:4px 5px!important;height:100%;align-items:center;grid-template-areas:"prev play next . . meta meta meta . follow menu" ". . . speed start seek seek seek end follow menu";}
+  .controls .info-bar{grid-area:meta;max-width:none;justify-self:center;}
+  .controls .info-avatar{display:none;}
+  .controls #prevAyahBtn{grid-area:prev;align-self:end;}
+  .controls #playBtn{grid-area:play;align-self:end;}
+  .controls #nextAyahBtn{grid-area:next;align-self:end;}
+  .controls #xpMenuBtn{grid-area:menu;}
+  .controls #juzFollowToggle{grid-area:follow;}
+  .controls #speedSelect{grid-area:speed;height:19px;}
+  .controls #curTime{grid-area:start;}
+  .controls #seek{grid-area:seek;margin:0;}
+  .controls #totTime{grid-area:end;}
+}
+@media(max-width:899px){
+  .hadhr-album-lead{gap:22px;margin-bottom:26px;}
+  .hadhr-album-art{width:min(37vw,190px);}
+  #hadhrAlbumReciter{font-size:18px;}
+}
+@media(max-width:460px){
+  #hadhrJuzAlbum{padding:0 15px;}
+  .hadhr-album-lead{flex-direction:column;align-items:center;gap:14px;}
+  .hadhr-album-art{width:min(195px,67vw);}
+  .hadhr-album-detail{align-items:center;text-align:center;}
+  #hadhrAlbumCount{margin-bottom:12px;}
+  .hadhr-album-track{gap:7px;padding-inline:4px;}
+  .hadhr-album-track span[lang="ar"]{min-width:48px;font-size:15px;}
+}
+
+/* Keep every player control inside the measured pill. */
+@media(min-width:900px){
+  .controls{box-sizing:border-box;}
+  .controls .controls-row{grid-template-columns:25px 34px 25px 45px 31px minmax(70px,1fr) 34px minmax(34px,100px) 35px 62px 26px;grid-template-rows:21px 17px;align-content:center;grid-template-areas:"prev play next speed . meta meta meta . follow menu" "prev play next speed start seek seek seek end follow menu";}
+  .controls #prevAyahBtn,.controls #playBtn,.controls #nextAyahBtn{align-self:center;}
+  .controls #speedSelect{height:25px;}
+  body.reader-nav-open.hadhr-album-open{padding-top:16px;}
+  body.reader-nav-open.hadhr-album-open #readerHeader{display:none!important;}
+}
+@media(max-width:899px){body.hadhr-album-open #readerHeader{height:52px!important;}body.hadhr-album-open #readerHeader .brand{display:none;}body.hadhr-album-open #hadhrShellTitle{display:block;margin-right:auto;font-weight:750;letter-spacing:-.025em;font-size:20px;}body.hadhr-album-open #readerHeader .surah-picker{flex:0 1 auto;}body.hadhr-album-open #surahSelect,body.hadhr-album-open #juzSelect,body.hadhr-album-open #xpImmersiveBtn{display:none!important;}}
+
