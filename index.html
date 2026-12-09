@@ -3140,8 +3140,13 @@ async function goMushafPage(delta) {
   if (pageNavBusy || pageViewMode !== 'page') return;
   const target = currentPageIdx + delta;
   if (target >= 0 && target < mushafPageCount) {
+    // Cancel an in-flight follow scroll from the previous printed page.
+    window.scrollTo({top:window.scrollY,behavior:'instant'});
     showMushafPage(target);
+    lastScrollKey='';
+    clearHighlights();
     if(audio.paused && browseMode!=='juz'){seekToFirstVerseOnVisiblePage(false);saveResumeState();}
+    else updateHighlight();
     updateMadaniPageRoute();
     return;
   }
@@ -4841,6 +4846,12 @@ function jumpToVerse(idx, autoplay=true) {
   seekVerseStart(idx,autoplay);
 }
 
+// Hidden printed pages stay in the DOM, but cannot drive Follow Along.
+function readerPlaybackSurface(){
+  return readerPresentation!=='translation'&&pageViewMode==='page'
+    ? mushafPagesEl.querySelector('.mushaf-page.is-visible')
+    : mushafPagesEl;
+}
 function scrollToPlayback(idx, force) {
   const v = VERSES[idx];
   if (!v) return;
@@ -4849,17 +4860,15 @@ function scrollToPlayback(idx, force) {
   if (!force && followScrollMode === 'off') return;
   const scope = verseDomScope(v);
   const activeW=readerActiveWordForVerse(v);
-  // Never fall back to word 1 — that caused the highlight/viewport to jump
-  // backward whenever there was a gap between word windows.
+  const surface=readerPlaybackSurface();
+  if(!surface)return;
+  // Never scroll to a different word or page when the timed word is hidden.
   let target = null;
-  if (activeW != null) {
-    target = document.querySelector('.mushaf-pages .word' + scope + '[data-word="' + activeW + '"]');
-  }
-  if(!target&&(force||v.alignmentVerified===false)){
-    target =
-      document.querySelector('.mushaf-pages .word.active-word' + scope) ||
-      document.querySelector('.mushaf-pages .word' + scope) ||
-      document.querySelector('.mushaf-pages .mushaf-glyph' + scope);
+  if(activeW!=null)target=surface.querySelector('.word' + scope + '[data-word="' + activeW + '"]');
+  else if(force||v.alignmentVerified===false){
+    target = surface.querySelector('.word.active-word' + scope)
+      || surface.querySelector('.word' + scope)
+      || surface.querySelector('.mushaf-glyph' + scope);
   }
   const key = v.surah + ':' + v.ayah + ':' + (activeW != null ? activeW : (force ? 'force' : 'gap'));
 
@@ -5088,6 +5097,7 @@ function updateHighlight() {
   const showFollow=experience!=='read'||readerPresentation==='translation';
   const activeWord=showFollow?activeWordAtMs(v,visualMs):null;
   const scope = verseDomScope(v);
+  const surface=readerPlaybackSurface();
 
   // Timed basmalah header (local Al-Hadr, surahs with bismillahPre).
   const bodyWordStart = (v.basmalahWords && v.words && v.words[0])
@@ -5095,7 +5105,7 @@ function updateHighlight() {
     : null;
   document.querySelectorAll('.bismillah .bismillah-word').forEach(el => {
     const parentSurah = el.closest('.bismillah');
-    if (!showFollow || v.ayah!==1 || (parentSurah && parentSurah.dataset.surah !== String(v.surah))) {
+    if (!showFollow || !surface?.contains(el) || v.ayah!==1 || (parentSurah && parentSurah.dataset.surah !== String(v.surah))) {
       el.classList.remove('active-word');
       return;
     }
@@ -5115,13 +5125,13 @@ function updateHighlight() {
   document.querySelectorAll('.mushaf-pages .letter.lit').forEach(el=>el.classList.remove('lit'));
 
   // Word wash/box for Letter, Word, and Mushaf (Letter uses a lighter wash via CSS).
-  document.querySelectorAll('.mushaf-pages .word' + scope).forEach(el => {
+  surface?.querySelectorAll('.word' + scope).forEach(el => {
     el.classList.toggle('active-word',activeWord!==null&&+el.dataset.word===activeWord);
     el.classList.toggle('active-ayah',showFollow&&v.alignmentVerified===false&&!audio.paused);
   });
   document.querySelectorAll('.mushaf-pages .word.active-word,.mushaf-pages .word.active-ayah').forEach(el => {
     if(el.classList.contains('bismillah-word'))return;
-    if (el.dataset.surah !== String(v.surah) || el.dataset.ayah !== String(v.ayah)) {
+    if (!surface?.contains(el) || el.dataset.surah !== String(v.surah) || el.dataset.ayah !== String(v.ayah)) {
       el.classList.remove('active-word','active-ayah');
     }
   });
@@ -5755,7 +5765,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
   function readerHighlightCurrentLetter(v,activeWord,ms){
     readerClearLetterRange();
     if(mode!=='letter'||activeWord==null||v.letterTimingApproximate)return;
-    const word=mushafPagesEl.querySelector('.word'+verseDomScope(v)+'[data-word="'+activeWord+'"]');
+    const word=readerPlaybackSurface()?.querySelector('.word'+verseDomScope(v)+'[data-word="'+activeWord+'"]');
     if(!word)return;
     const ranges=readerLetterRanges.get(word)||[];
     let match=null;
