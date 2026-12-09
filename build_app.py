@@ -1690,6 +1690,7 @@ html = """<!DOCTYPE html>
     color:var(--text); font:17px/1 system-ui,sans-serif; cursor:pointer; box-shadow:0 2px 10px #0000002a; opacity:.8; }
   #xpImmersiveBtn { font-size:16px; }
 __HADHR_TRACKER_CSS__
+__HADHR_SHELL_CSS__
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e7c86">
@@ -1699,7 +1700,7 @@ __HADHR_TRACKER_CSS__
 
 <div id="readerHeader"><button type="button" class="reader-nav-toggle" id="readerNavToggle" aria-label="Toggle navigation" aria-controls="readerSidebar" aria-expanded="false">☰</button>
 <div class="brand">
-  <span class="brand-ar" lang="en">QUSX</span>
+  <span class="brand-ar" lang="en">Hadhr</span>
   <span class="brand-en">Quran Reader</span>
 </div>
 <div class="surah-picker">
@@ -1813,9 +1814,10 @@ __HADHR_TRACKER_CSS__
 </div>
 <div id="readerShade" hidden></div>
 <aside id="readerSidebar" aria-label="Quran navigation" hidden>
+  <div class="hadhr-nav-brand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Hadhr</div>
   <h2>Navigate the Quran</h2>
-  <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true">Surah</button><button type="button" id="readerJuz" aria-pressed="false">Juz</button><button type="button" id="readerSaved" aria-pressed="false">Saved</button></div>
   <input type="search" id="readerSearch" placeholder="Search surah" aria-label="Search navigation">
+  <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Surahs</button><button type="button" id="readerJuz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg>Juz</button><button type="button" id="readerSaved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Saved</button></div>
   <nav id="readerNavList" aria-label="Reader locations"></nav>
 </aside>
 <div id="readerModeBar" class="quiet-reader">
@@ -5960,6 +5962,7 @@ __HADHR_TRACKER_JS__
 """
 
 html = html.replace('__HADHR_TRACKER_CSS__', open(os.path.join(_DIR, 'hadhr_tracker.css'), encoding='utf-8').read())
+html = html.replace('__HADHR_SHELL_CSS__', open(os.path.join(_DIR, 'hadhr_shell.css'), encoding='utf-8').read())
 html = html.replace('__HADHR_TRACKER_JS__', open(os.path.join(_DIR, 'hadhr_tracker.js'), encoding='utf-8').read())
 html = html.replace('__SURAH_INDEX_JSON__', surah_index_json)
 html = html.replace('__GLYPH_V2_JSON__', glyph_v2_json)

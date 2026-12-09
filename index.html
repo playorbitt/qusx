@@ -1680,6 +1680,72 @@
 .mushaf-page[data-font-pending] .mushaf-text{visibility:hidden}
 .mushaf-font-placeholder{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--text-muted);font:inherit;font-size:14px}
 
+/* Apple Music-inspired shell. The printed-page renderer is unchanged. */
+:root[data-theme="light"] {
+  --bg:#fff;--surface:#fff;--surface-2:#f5f5f7;--border:#e5e5e7;
+  --text:#1d1d1f;--text-muted:#6e6e73;--hadhr-sidebar:#f7f7f8;
+  --hadhr-selected:#ebebed;--hadhr-action:#006bd6;--hadhr-glass:#f7f7f9e8;
+}
+:root:not([data-theme="light"]) {
+  --hadhr-sidebar:#222224;--hadhr-selected:#353538;
+  --hadhr-action:#79b5ff;--hadhr-glass:#262628ef;
+}
+#readerHeader,.controls,#readerSidebar,#readerHeading,#readerModeBar {
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+#readerHeader { background:var(--bg); }
+#readerHeader .brand-ar { font:750 23px/1.1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; letter-spacing:-.045em; color:var(--text); }
+#readerHeader .brand-en { display:none; }
+#readerSidebar{background:var(--hadhr-sidebar);padding:22px 19px 32px;}
+.hadhr-nav-brand{display:flex;align-items:center;gap:8px;color:var(--text);font-size:27px;font-weight:750;letter-spacing:-.06em;line-height:1.15;margin:5px 7px 23px;}
+.hadhr-nav-brand svg{width:24px;height:24px;flex:none}
+#readerSidebar h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+#readerSearch{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px 9px;margin:0 0 12px;font-size:14px;}
+#readerSidebar .reader-nav-tabs{display:grid;gap:3px;margin:0 0 18px;}
+#readerSidebar .reader-nav-tabs button{border:0;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;padding:7px 10px;font-size:14px;font-weight:500;line-height:22px;color:var(--text);border-radius:8px;}
+#readerSidebar .reader-nav-tabs button svg{width:17px;height:17px;flex:none;color:var(--hadhr-action);}
+#readerSidebar .reader-nav-tabs button:is(:hover,[aria-pressed="true"]){background:var(--hadhr-selected);color:var(--text);}
+#readerSidebar .reader-nav-tabs button[aria-pressed="true"]{font-weight:650;}
+#readerNavList{border-top:1px solid var(--border);padding-top:8px;}
+#readerNavList button{padding:6px 8px;min-height:36px;}
+#readerNavList button[aria-current="true"]{background:var(--hadhr-selected);color:var(--text);font-weight:650;}
+#readerHeading{max-width:860px;}
+#readerHeading h1{font:700 29px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;letter-spacing:-.035em;}
+#readerHeading .reader-ar-title{order:3;}
+#readerHeading #readerChapterMeta{order:4;font-variant-numeric:tabular-nums;}
+.controls{direction:ltr;left:50%!important;bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(700px,calc(100vw - 20px))!important;
+  border:1px solid var(--border);border-radius:32px;background:var(--hadhr-glass);backdrop-filter:blur(20px) saturate(145%);
+  box-shadow:0 7px 30px #0002;padding:6px 12px!important;}
+.controls .controls-row{margin-inline:auto;}
+.controls #playBtn{background:var(--text);color:var(--bg);box-shadow:none;}
+.controls #juzFollowToggle{border-radius:100px;font-weight:600;}
+.controls #curTime,.controls #totTime{font-variant-numeric:tabular-nums;}
+.controls #seek{accent-color:var(--text);}
+@media(min-width:900px){
+  :root{--reader-nav:260px;}
+  body.reader-nav-open:not(.immersive){padding-left:calc(var(--reader-nav) + 40px);padding-right:40px;}
+  body.reader-nav-open #readerSidebar{top:0;}
+  body.reader-nav-open #readerHeader{left:var(--reader-nav);padding-inline:40px;}
+  body.reader-nav-open #readerHeader .brand{display:none;}
+  body.reader-nav-open:not(.immersive) .controls{left:calc(50% + var(--reader-nav)/2)!important;width:min(700px,calc(100vw - var(--reader-nav) - 32px))!important;}
+  .controls .controls-row{gap:8px;justify-content:center;}
+  .controls .info-bar{display:flex!important;max-width:145px;flex:0 1 145px;overflow:hidden;gap:7px;}
+  .controls .info-avatar{background:var(--hadhr-selected);color:var(--text);box-shadow:none;}
+  .controls .info-text{min-width:0;}
+  .controls .info-name,.controls .info-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #readerHeading h1{font-size:34px!important;}
+}
+@media(max-width:899px){
+  #readerHeading h1{font-size:25px!important;}
+  .controls{border-radius:24px;}
+}
+@media(max-width:400px){
+  .controls .controls-row{display:grid!important;grid-template-columns:38px 30px 38px 30px 30px minmax(0,1fr) 64px!important;grid-template-areas:"speed prev play next menu . follow" "start seek seek seek seek seek end"!important;gap:3px 4px!important;}
+  #juzFollowToggle{grid-area:follow;}
+  .controls .time{min-width:0;}
+}
+
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e7c86">
@@ -1689,7 +1755,7 @@
 
 <div id="readerHeader"><button type="button" class="reader-nav-toggle" id="readerNavToggle" aria-label="Toggle navigation" aria-controls="readerSidebar" aria-expanded="false">☰</button>
 <div class="brand">
-  <span class="brand-ar" lang="en">QUSX</span>
+  <span class="brand-ar" lang="en">Hadhr</span>
   <span class="brand-en">Quran Reader</span>
 </div>
 <div class="surah-picker">
@@ -1803,9 +1869,10 @@
 </div>
 <div id="readerShade" hidden></div>
 <aside id="readerSidebar" aria-label="Quran navigation" hidden>
+  <div class="hadhr-nav-brand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Hadhr</div>
   <h2>Navigate the Quran</h2>
-  <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true">Surah</button><button type="button" id="readerJuz" aria-pressed="false">Juz</button><button type="button" id="readerSaved" aria-pressed="false">Saved</button></div>
   <input type="search" id="readerSearch" placeholder="Search surah" aria-label="Search navigation">
+  <div class="reader-nav-tabs"><button type="button" id="readerSurahs" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>Surahs</button><button type="button" id="readerJuz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg>Juz</button><button type="button" id="readerSaved" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Saved</button></div>
   <nav id="readerNavList" aria-label="Reader locations"></nav>
 </aside>
 <div id="readerModeBar" class="quiet-reader">
