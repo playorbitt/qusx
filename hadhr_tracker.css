@@ -1,0 +1,25 @@
+
+#readerModeBar.quiet-reader{position:static;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;padding:10px 4px!important}
+#readerModeBar.quiet-reader .reader-mode-tools,#readerHeading>.reader-actions{display:none!important}
+#juzProgressCard{display:flex;align-items:center;justify-content:space-between;flex:1;gap:10px;min-width:0}
+#juzProgressCard[hidden],#juzProgressGap[hidden]{display:none!important}
+#juzProgressLabel{font-size:13px;white-space:nowrap}
+.juz-progress-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.juz-progress-actions button,#juzProgressOverview button,#juzFollowToggle{font:inherit;font-size:12px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:8px 10px;min-height:36px;cursor:pointer}
+#juzProgressContinue,#juzFollowToggle[aria-pressed=true]{background:var(--text);color:var(--bg)}
+#juzProgressOverview{position:relative;font-size:12px}
+#juzProgressOverview summary{padding:7px 2px;cursor:pointer}
+#juzProgressPanel{position:absolute;inset-inline-end:0;top:100%;z-index:32;width:min(290px,calc(100vw - 26px));padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:0 6px 22px #0002}
+#juzProgressList{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:8px 0}
+#juzProgressList button{padding:4px;min-width:0}
+#juzProgressList button[aria-current=true]{outline:2px solid currentColor}
+#juzProgressList button.started{font-weight:700}
+#juzProgressStatus{margin:6px 0 0}
+#readerStudyTools .reader-actions{display:flex;flex-wrap:wrap;gap:6px}
+#readerStudyTools #viewSwitch{margin:8px 0}
+#readerStudyTools #viewSwitch [data-view=follow]{display:none}
+.controls-row{position:relative}
+#juzFollowToggle{flex:none}
+@media(max-width:520px){#juzProgressCard{flex-wrap:wrap;gap:5px}#juzFollowToggle{padding:5px 7px;min-height:32px}#juzProgressPanel{position:fixed;top:auto;inset-inline-end:12px}}
+
+#readerStudyTools .legacy-view{display:none!important}

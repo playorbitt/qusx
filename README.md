@@ -82,3 +82,16 @@ fully local) audio.
 - **Tajweed COLRv1** — Chrome/Edge/Safari; Firefox falls back to plain glyphs.
 - **Al-Hadr pack** is incomplete for some juz (e.g. 24 / 30 gaps in the alignment release); juz 22 and 25–29 stream as Opus from Archive.org (ogg fallback is automatic).
 - Some QUA recordings contain reciter retakes; the app re-lights the same on-screen word.
+
+### Juz progress
+
+Al-Hadr and Para save progress in this browser. **Continue** returns to the
+last playback position. **Play missed passage** returns to the first skipped
+ayah before that point. Switching reciters keeps the ayah, not the timestamp.
+The Progress panel also supports individual read marks and JSON backup import
+and export. No account or server receives progress.
+
+Run the timing checks with node tests/timing-regression.cjs. After npm ci,
+run node tests/juz-tracker-e2e.cjs for a narrow-screen Chromium test using
+real manifests and range-served test audio.
+
