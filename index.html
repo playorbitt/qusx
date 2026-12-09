@@ -1829,6 +1829,37 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   .controls .controls-row{max-width:420px}
 }
 
+/* Reader-sized audio dock, modeled on the reference site's title and timeline. */
+.controls{left:0!important;right:0;bottom:0;transform:none!important;width:auto!important;
+  border-width:1px 0 0;border-radius:0;background:var(--bg);box-shadow:none;
+  backdrop-filter:none;padding:8px 16px calc(7px + env(safe-area-inset-bottom,0px))!important}
+.controls .controls-row{max-width:1040px;grid-template-columns:44px 52px 44px minmax(12px,1fr) 42px minmax(100px,400px) 42px minmax(12px,1fr) 44px 58px 44px!important;
+  grid-template-areas:"back play ahead . name name name . speed follow menu" "back play ahead . start seek end . speed follow menu"!important}
+#recordingIdentity{grid-area:name;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;text-align:center;min-width:0;line-height:1.15;padding:2px 0;color:var(--text);white-space:nowrap}
+#recordingName{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#recordingJuz{font-size:12px;color:var(--text-muted)}
+#recordingJuz:not([hidden])::before{content:"·";display:inline-block;margin-inline-end:7px}
+.controls .hadhr-skip,.controls #playerSpeedBtn{border:0;background:none;color:var(--text);cursor:pointer;justify-self:center;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:10px;font:650 13px system-ui,sans-serif}
+.controls .hadhr-skip svg{width:23px;height:23px;pointer-events:none}
+#skipBack10{grid-area:back}#skipForward10{grid-area:ahead}#playerSpeedBtn{grid-area:speed}
+.controls :is(.hadhr-skip,#playerSpeedBtn,#playBtn,#xpMenuBtn):hover{background:var(--surface-2)}
+.controls #playBtn{width:48px!important;height:48px!important;font-size:24px!important}
+.controls #juzFollowToggle{justify-self:center}
+.controls .time{font-size:11px}
+.hadhr-ayah-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-block:5px 7px;border-bottom:1px solid var(--border)}
+.hadhr-ayah-actions button{grid-area:auto!important;min-height:40px;color:var(--text);background:var(--surface-2);border:0;border-radius:8px;font:600 13px system-ui,sans-serif;cursor:pointer}
+#recordingCredits p{margin:7px 0;color:var(--text-muted);font-size:13px}
+#recordingCredits a{color:var(--hadhr-action)}
+@media(max-width:760px){
+  .controls{padding:3px 8px calc(5px + env(safe-area-inset-bottom,0px))!important}
+  .controls .controls-row{max-width:530px;grid-template-columns:minmax(51px,1fr) minmax(0,0.6fr) 44px 48px 44px minmax(0,0.6fr) 36px 38px!important;
+    grid-template-areas:"name name name name name name name name" "follow . back play ahead . speed menu" "start seek seek seek seek seek seek end"!important}
+  #recordingIdentity{min-height:19px}
+  .controls #playerSpeedBtn{width:36px}
+  .controls #xpMenuBtn{width:38px!important}
+  .controls #juzFollowToggle{justify-self:start}
+}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e7c86">
@@ -1846,9 +1877,13 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   </div>
   <div class="chrome-more" id="chromeMore" hidden><h2 class="reader-settings-heading">Reading settings</h2><details id="readerStudyTools" class="settings-advanced"><summary>Study tools</summary></details>
     <div class="chrome-more-row">
-      <label for="reciterSelect">Reciter</label>
+      <label for="reciterSelect">Recording</label>
       <select id="reciterSelect"></select>
     </div>
+    <details id="recordingCredits" class="settings-advanced"><summary>About sources</summary>
+      <p><bdi lang="ar">وِرْد</bdi> · <a href="https://archive.org/details/QuranicRecitationAlHadr" target="_blank" rel="noopener">Al-Hadr recording</a></p>
+      <p><bdi lang="ar">رِحْلَة</bdi> · <a href="https://archive.org/details/para-07" target="_blank" rel="noopener">Para recording</a></p>
+    </details>
     <div class="chrome-more-row" id="fontRow">
       <label for="fontSelect">Font</label>
       <select id="fontSelect" title="Unicode text font for Letter/Word modes"></select>
@@ -1897,7 +1932,7 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
       </select>
     </div>
     <div class="chrome-more-row">
-      <label for="highlightDelaySelect">Al-Hadr highlight delay</label>
+      <label for="highlightDelaySelect">Wird highlight delay</label>
       <select id="highlightDelaySelect" title="If highlighting runs ahead of the voice, increase the delay. Does not change audio seek positions.">
         <option value="0">Off (original timing)</option>
         <option value="100">100 ms later</option>
@@ -2025,7 +2060,7 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   <div class="wi-body" id="wiBody"></div>
 </div>
 
-<div class="controls">
+<div class="controls" role="region" aria-label="Quran audio player">
   <div class="scrubber" id="scrubber"></div>
   <div class="browse-bar" id="browseBar">
     <button class="browse-step" id="browsePrev">&#8592;</button>
@@ -2034,6 +2069,10 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
     <button class="browse-step" id="browseNext">&#8594;</button>
   </div>
   <div class="controls-row">
+    <div id="recordingIdentity"><bdi id="recordingName"></bdi><bdi id="recordingJuz" lang="ar" dir="rtl" hidden></bdi></div>
+    <button type="button" class="hadhr-skip" id="skipBack10" title="Back 10 seconds" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11H2V8m.7 2.5A9 9 0 1 1 3 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
+    <button type="button" class="hadhr-skip" id="skipForward10" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h3V8m-.7 2.5A9 9 0 1 0 21 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
+    <button type="button" id="playerSpeedBtn" title="Playback speed" aria-label="Playback speed" aria-controls="xpMenu">1×</button>
     <div class="info-bar">
       <div class="info-avatar" id="infoAvatar">AS</div>
       <div class="info-text">
@@ -2149,7 +2188,7 @@ async function ensureTajweedFont(page) {
   return ensurePageFont('v4', page);
 }
 
-const RECITERS = [["local_alhadr", "Al-Hadr"], ["local_para", "Para recitation"], ["abdul_hamid_ghraio_2025_yt", "Abdul Hamid Ghraio (2025)"], ["abdul_hamid_ghraio_2026_yt", "Abdul Hamid Ghraio (2026)"], ["abdulbasit_abdulsamad_mujawwad_tarteel", "Abdul Basit Abdul Samad (Mujawwad)"], ["abdulbasit_abdulsamad_tarteel", "Abdul Basit Abdul Samad"], ["abdullah_al_buaijan_2025_yt", "Abdullah Al-Buaijan"], ["abdullah_al_qarafi_mp3quran", "Abdullah Al-Qarafi"], ["abdulwadood_haneef_mp3quran", "Abdulwadood Haneef"], ["abdur_rashid_sufi_qdc", "Abdur-Rashid Sufi"], ["abu_bakr_al_shatri_tarteel", "Abu Bakr Al-Shatri"], ["ahmed_amer_tvquran", "Ahmed Amer"], ["ahmed_issa_al_maasaraawi_mp3quran", "Ahmed Issa Al-Maasaraawi"], ["ahmed_kaseb_way2quran", "Ahmed Kaseb"], ["ahmed_saud_mp3quran", "Ahmed Saud"], ["ahmed_shaheen_mp3quran", "Ahmed Shaheen"], ["ali_al_huthaifi_mp3quran", "Ali Al-Huthaifi"], ["ayman_swed_muallim_tvquran", "Ayman Swed (Muallim)"], ["ibrahim_al_akhdar_drive", "Ibrahim Al-Akhdar"], ["imad_zuhair_hafez_mp3quran", "Imad Zuhair Hafez"], ["islam_sobhi_mp3quran", "Islam Sobhi"], ["khalid_al_mohana_drive", "Khalid Al-Mohana"], ["khalifa_al_tunaiji_tarteel", "Khalifa Al-Tunaiji"], ["maher_al_muaiqly_qdc", "Maher Al-Muaiqly"], ["mahmoud_abdul_hakam_mp3quran", "Mahmoud Abdul Hakam"], ["mahmoud_ali_al_banna_qdc", "Mahmoud Ali Al-Banna"], ["mahmoud_khalil_al_husary_mp3quran", "Mahmoud Khalil Al-Husary"], ["mahmoud_khalil_al_husary_mujawwad_tarteel", "Mahmoud Khalil Al-Husary (Mujawwad)"], ["mishary_rashid_al_afasy_mp3quran", "Mishary Rashid Al-Afasy"], ["mohammed_alghazali_archive", "Mohammed Al-Ghazali"], ["mohammed_ayyub_drive", "Mohammed Ayyub"], ["mohammed_burhaji_yt", "Mohammed Burhaji"], ["mohammed_siddiq_al_minshawi_1967_drive", "Mohammed Siddiq Al-Minshawi (1967)"], ["mohammed_siddiq_al_minshawi_mp3quran", "Mohammed Siddiq Al-Minshawi"], ["mushafs", "Mushafs"], ["mustafa_ismail_mp3quran", "Mustafa Ismail"], ["nasser_al_qatami_mp3quran", "Nasser Al-Qatami"], ["saud_al_shuraim_mp3quran", "Saud Al-Shuraim"]]; // local packs first (ids start with "local_"); rest are QUA HF configs
+const RECITERS = [["local_alhadr", "وِرْد"], ["local_para", "رِحْلَة"], ["abdul_hamid_ghraio_2025_yt", "Abdul Hamid Ghraio (2025)"], ["abdul_hamid_ghraio_2026_yt", "Abdul Hamid Ghraio (2026)"], ["abdulbasit_abdulsamad_mujawwad_tarteel", "Abdul Basit Abdul Samad (Mujawwad)"], ["abdulbasit_abdulsamad_tarteel", "Abdul Basit Abdul Samad"], ["abdullah_al_buaijan_2025_yt", "Abdullah Al-Buaijan"], ["abdullah_al_qarafi_mp3quran", "Abdullah Al-Qarafi"], ["abdulwadood_haneef_mp3quran", "Abdulwadood Haneef"], ["abdur_rashid_sufi_qdc", "Abdur-Rashid Sufi"], ["abu_bakr_al_shatri_tarteel", "Abu Bakr Al-Shatri"], ["ahmed_amer_tvquran", "Ahmed Amer"], ["ahmed_issa_al_maasaraawi_mp3quran", "Ahmed Issa Al-Maasaraawi"], ["ahmed_kaseb_way2quran", "Ahmed Kaseb"], ["ahmed_saud_mp3quran", "Ahmed Saud"], ["ahmed_shaheen_mp3quran", "Ahmed Shaheen"], ["ali_al_huthaifi_mp3quran", "Ali Al-Huthaifi"], ["ayman_swed_muallim_tvquran", "Ayman Swed (Muallim)"], ["ibrahim_al_akhdar_drive", "Ibrahim Al-Akhdar"], ["imad_zuhair_hafez_mp3quran", "Imad Zuhair Hafez"], ["islam_sobhi_mp3quran", "Islam Sobhi"], ["khalid_al_mohana_drive", "Khalid Al-Mohana"], ["khalifa_al_tunaiji_tarteel", "Khalifa Al-Tunaiji"], ["maher_al_muaiqly_qdc", "Maher Al-Muaiqly"], ["mahmoud_abdul_hakam_mp3quran", "Mahmoud Abdul Hakam"], ["mahmoud_ali_al_banna_qdc", "Mahmoud Ali Al-Banna"], ["mahmoud_khalil_al_husary_mp3quran", "Mahmoud Khalil Al-Husary"], ["mahmoud_khalil_al_husary_mujawwad_tarteel", "Mahmoud Khalil Al-Husary (Mujawwad)"], ["mishary_rashid_al_afasy_mp3quran", "Mishary Rashid Al-Afasy"], ["mohammed_alghazali_archive", "Mohammed Al-Ghazali"], ["mohammed_ayyub_drive", "Mohammed Ayyub"], ["mohammed_burhaji_yt", "Mohammed Burhaji"], ["mohammed_siddiq_al_minshawi_1967_drive", "Mohammed Siddiq Al-Minshawi (1967)"], ["mohammed_siddiq_al_minshawi_mp3quran", "Mohammed Siddiq Al-Minshawi"], ["mushafs", "Mushafs"], ["mustafa_ismail_mp3quran", "Mustafa Ismail"], ["nasser_al_qatami_mp3quran", "Nasser Al-Qatami"], ["saud_al_shuraim_mp3quran", "Saud Al-Shuraim"]]; // local packs first (ids start with "local_"); rest are QUA HF configs
 let RECITER_CONFIG = RECITERS[0][0]; // may fall back after probing the local pack
 const LOCAL_RECITER_ID = 'local_alhadr';
 // Local reciters use a small timing index and load the requested surah or juz on demand.
@@ -2284,8 +2323,8 @@ function applyLocalAlhadrAvailability() {
     const dir = localPackDirFor(opt.value), state = LOCAL_PACK_STATE[dir];
     opt.hidden = false;
     opt.disabled = state === false;
-    if (state === true && LOCAL_MANIFESTS[dir]?.label) opt.textContent = LOCAL_MANIFESTS[dir].label;
-    else if (state === false) opt.textContent = opt.textContent.replace(/ \(unavailable\)$/, '') + ' (unavailable)';
+    const name=RECITERS.find(row=>row[0]===opt.value)?.[1]||opt.value;
+    opt.textContent=name+(state===false?' (unavailable)':'');
   }
   if (!LOCAL_ALHADR_AVAILABLE && isLocalReciter()) {
     RECITER_CONFIG = firstOnlineReciter();
@@ -3244,10 +3283,23 @@ RECITERS.forEach(([config, name]) => {
 function reciterInitials(name) {
   return name.split(/[\s(]/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
+const hadhrJuzFormatter=new Intl.NumberFormat('ar',{numberingSystem:'arab',useGrouping:false});
+function syncHadhrRecordingIdentity(v){
+  const name=RECITERS.find(row=>row[0]===RECITER_CONFIG)?.[1]||'Quran recitation';
+  const local=isLocalReciter();
+  const n=document.getElementById('recordingName'), j=document.getElementById('recordingJuz');
+  if(n.textContent!==name)n.textContent=name;
+  n.lang=local?'ar':'';
+  const juz=local&&(browseMode==='juz'?currentJuz:(v?.localJuz||v?.juz));
+  j.hidden=!juz;
+  const part=juz ? (Number(juz)===1?'الجزء الأول':'الجزء '+hadhrJuzFormatter.format(juz)) : '';
+  if(j.textContent!==part)j.textContent=part;
+}
 function refreshReciterInfo() {
   const name = RECITERS.find(r => r[0] === RECITER_CONFIG)?.[1] || RECITER_CONFIG;
   infoName.textContent = name;
   infoAvatar.textContent = reciterInitials(name);
+  syncHadhrRecordingIdentity();
 }
 reciterSelect.addEventListener('change', async () => {
   const switchFrom=VERSES[currentVerseIdx];
@@ -4056,6 +4108,7 @@ function refreshInfoBar(idx,visualOnly=false) {
   if (place) text += ' · ' + place;
   if(v.letterTimingApproximate&&mode==='letter')text+=' · Word timing only';
   infoMeta.textContent = text;
+  syncHadhrRecordingIdentity(v);
   readerSync(idx);
   readerUpdatePlayButtons();
 }
@@ -5188,12 +5241,9 @@ scheduleChromeConceal();
 
 seek.addEventListener('mousedown', () => userSeeking = true);
 seek.addEventListener('touchstart', () => userSeeking = true);
-seek.addEventListener('change', () => {
-  userSeeking=false;
-  if(readerLoading||pendingAudioSeek)return;
+function seekWithinRecording(ms) {
+  if(readerLoading||pendingAudioSeek||!audio.duration||!currentAudioKey)return;
   cancelTapWordStop();
-  if(!audio.duration||!currentAudioKey)return;
-  const ms=Number(seek.value)/1000*audio.duration*1000;
   const candidates=VERSES.map((v,idx)=>({v,idx})).filter(x=>x.v.audio===currentAudioKey&&readerValidSpan(x.v.source_offset_ms,x.v.duration_ms));
   if(!candidates.length)return;
   const start=Math.min(...candidates.map(x=>Number(x.v.source_offset_ms)));
@@ -5205,7 +5255,18 @@ seek.addEventListener('change', () => {
     const next=candidates.filter(x=>Number(x.v.source_offset_ms)>target).sort((a,b)=>Number(a.v.source_offset_ms)-Number(b.v.source_offset_ms))[0];
     if(next)seekToWordMs(Number(next.v.source_offset_ms),next.idx,!audio.paused);
   }
+}
+seek.addEventListener('change', () => {
+  userSeeking=false;
+  seekWithinRecording(Number(seek.value)/1000*audio.duration*1000);
 });
+for(const [id, seconds] of [['skipBack10',-10],['skipForward10',10]]){
+  document.getElementById(id).addEventListener('click',()=>{
+    if(browsing)exitBrowse();
+    revealPlaybackChrome();
+    seekWithinRecording((audio.currentTime+seconds)*1000);
+  });
+}
 
 document.getElementById('modeLetter').addEventListener('click', () => setMode('letter'));
 document.getElementById('modeWord').addEventListener('click', () => setMode('word'));
@@ -5407,7 +5468,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
       items = SURAH_INDEX.map(s => ({key:String(s.num), number:s.num, name:s.name, ar:s.nameArabic, disabled:!!Array.from(surahSelect.options).find(o=>+o.value===s.num)?.disabled}));
     } else if (readerTab === 'juz') {
       if (!isLocalReciter() || !LOCAL_ALHADR_AVAILABLE) {
-        const note=document.createElement('p'); note.className='reader-nav-help'; note.textContent='Choose the Al-Hadr reciter in settings to browse available juz alignments.'; list.append(note); return;
+        const note=document.createElement('p'); note.className='reader-nav-help'; note.textContent='Choose Wird or Rihla in Reading settings to browse Juz recordings.'; list.append(note); return;
       }
       items=Array.from(juzSelect.options).map(o=>({key:o.value,number:o.value,name:'Juz '+o.value,disabled:o.disabled}));
     } else {
@@ -5951,7 +6012,7 @@ function xpSetSleep(mode) {
 const xpMenuBtn = document.createElement('button');
 xpMenuBtn.id = 'xpMenuBtn'; xpMenuBtn.type = 'button'; xpMenuBtn.title = 'Playback options';
 xpMenuBtn.setAttribute('aria-label', 'Playback options'); xpMenuBtn.textContent = '🔁';
-nextAyahBtn.after(xpMenuBtn);
+document.getElementById('playerSpeedBtn').after(xpMenuBtn);
 const xpMenu = document.createElement('div');
 xpMenu.className = 'xp-menu'; xpMenu.id = 'xpMenu'; xpMenu.hidden = true;
 xpMenu.setAttribute('role', 'dialog'); xpMenu.setAttribute('aria-label', 'Playback options');
@@ -5968,6 +6029,28 @@ const xpSpeed=document.createElement('label');
 xpSpeed.className='xp-speed'; xpSpeed.append('Playback speed',document.getElementById('speedSelect'));
 xpMenu.prepend(xpSpeed);
 document.body.append(xpMenu);
+const ayahActions=document.createElement('div');
+ayahActions.className='hadhr-ayah-actions';
+for(const [button,label] of [[prevAyahBtn,'Previous ayah'],[nextAyahBtn,'Next ayah']]){
+  button.textContent=label;
+  button.classList.remove('transport-btn');
+  ayahActions.append(button);
+}
+xpMenu.insertBefore(ayahActions,xpSpeed.nextSibling);
+const playerSpeedButton=document.getElementById('playerSpeedBtn');
+function syncHadhrPlayerSpeed(){
+  const label=String(audio.playbackRate)+'×';
+  playerSpeedButton.textContent=label;
+  playerSpeedButton.setAttribute('aria-label','Playback speed '+label);
+}
+syncHadhrPlayerSpeed();
+audio.addEventListener('ratechange',syncHadhrPlayerSpeed);
+playerSpeedButton.addEventListener('click',e=>{
+  e.stopPropagation();
+  if(xpMenu.hidden)xpMenuBtn.click();
+  document.getElementById('speedSelect').focus({preventScroll:true});
+});
+
 function xpRenderMenu() {
   for (const b of xpMenu.querySelectorAll('[data-k="repeat"] button')) b.setAttribute('aria-pressed', String(Number(b.dataset.v) === xpState.repeat));
   for (const b of xpMenu.querySelectorAll('[data-k="sleep"] button')) {

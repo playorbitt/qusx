@@ -47,13 +47,27 @@ const fs=require('node:fs'),a=require('node:assert/strict'),path=require('node:p
    await p.keyboard.press('ArrowRight');
    await p.waitForFunction(()=>location.pathname==='/p2',null,{timeout:18000});
   }
-  const [audioPrev,play,audioNext]=await Promise.all(['prevAyahBtn','playBtn','nextAyahBtn'].map(s=>loc(s).boundingBox()));
+  const [audioPrev,play,audioNext]=await Promise.all(['skipBack10','playBtn','skipForward10'].map(s=>loc(s).boundingBox()));
   a.ok(audioPrev.x<play.x&&play.x<audioNext.x,'audio transport order');
+  await press(loc('xpMenuBtn'));
   const verse=await p.evaluate(()=>currentVerseIdx);
   await press(loc('nextAyahBtn'));
-  await p.waitForFunction(idx=>currentVerseIdx===idx+1,verse,{timeout:12000});
+  await p.waitForFunction(idx=>currentVerseIdx===idx+1&&!pendingAudioSeek,verse,{timeout:12000});
   await press(loc('prevAyahBtn'));
-  await p.waitForFunction(idx=>currentVerseIdx===idx,verse,{timeout:12000});
+  await p.waitForFunction(idx=>currentVerseIdx===idx&&!pendingAudioSeek,verse,{timeout:12000});
+  await press(loc('xpMenuBtn'));
+  a.equal(await loc('recordingName').innerText(),'وِرْد');
+  a.equal(await loc('recordingJuz').innerText(),'الجزء الأول');
+  await press(loc('playerSpeedBtn'));
+  await loc('speedSelect').selectOption('1.25');
+  await p.waitForFunction(()=>document.getElementById('playerSpeedBtn').textContent==='1.25×');
+  await loc('speedSelect').selectOption('1');
+  await press(loc('xpMenuBtn'));
+  const t=await p.evaluate(()=>document.getElementById('player').currentTime);
+  await press(loc('skipForward10'));
+  await p.waitForFunction(sec=>!pendingAudioSeek&&Math.abs(document.getElementById('player').currentTime-(sec+10))<2,t,{timeout:15000});
+  await press(loc('skipBack10'));
+  await p.waitForFunction(sec=>!pendingAudioSeek&&Math.abs(document.getElementById('player').currentTime-sec)<2,t,{timeout:15000});
   const layout=await p.locator('.controls').evaluate(e=>({width:document.documentElement.scrollWidth,controls:[...e.querySelectorAll('button,input')].filter(b=>b.offsetWidth&&b.offsetHeight).map(b=>[b.id,b.getBoundingClientRect().left,b.getBoundingClientRect().right])}));
   a.ok(layout.width<=width);
   for (const [id,l,r] of layout.controls) {a.ok(l>=0 && r<=width,id+' overflow at '+width);}
@@ -69,6 +83,16 @@ const fs=require('node:fs'),a=require('node:assert/strict'),path=require('node:p
   const rows=p.locator('#hadhrAlbumTracks button');a.equal(await rows.count(),2);a.match(await rows.last().innerText(),/1[\u2013-]141/);
   await press(rows.last());
   await p.waitForFunction(()=>document.getElementById('hadhrJuzAlbum').hidden&&document.querySelector('.mushaf-page.is-visible')?.dataset.pageNum==='2'&&!document.getElementById('player').paused,null,{timeout:20000});
+  if(width===648){
+   await press(loc('chromeMoreBtn'));
+   a.equal(await p.locator('#reciterSelect option[value="local_alhadr"]').textContent(),'وِرْد');
+   a.equal(await p.locator('#reciterSelect option[value="local_para"]').textContent(),'رِحْلَة');
+   await press(p.locator('#recordingCredits summary'));
+   a.ok(await p.getByRole('link',{name:'Al-Hadr recording',exact:true}).isVisible());
+   a.ok(await p.getByRole('link',{name:'Para recording',exact:true}).isVisible());
+   await loc('reciterSelect').selectOption('local_para');
+   await p.waitForFunction(()=>!readerLoading&&document.getElementById('recordingName').textContent==='رِحْلَة'&&VERSES.some(v=>String(v.audio).includes('/para-01.m4a')),null,{timeout:20000});
+  }
   a.deepEqual(errors,[]);
   console.log('PASS '+width+'px: centered Mushaf, Browse, progress, options, Follow highlight and Juz playback');
   await p.close();

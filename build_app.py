@@ -25,7 +25,7 @@ reciters = json.load(open(os.path.join(_DIR, 'reciters.json'), encoding='utf-8')
 # Local Al-Hadr juz pack (canonical word alignments + offline opus) — tested
 # against the OnX release; appears first in the picker.
 # Word-timed local packs: ./local_alhadr/ (Al-Hadr) and ./local_para/ (Para recitation).
-reciters = [["local_alhadr", "Al-Hadr"], ["local_para", "Para recitation"]] + reciters
+reciters = [["local_alhadr", "وِرْد"], ["local_para", "رِحْلَة"]] + reciters
 reciters_json = json.dumps(reciters, ensure_ascii=False)
 
 # Per-surah ayah-count deltas across qira'at/riwayah numbering traditions
@@ -1704,9 +1704,13 @@ __HADHR_SHELL_CSS__
   </div>
   <div class="chrome-more" id="chromeMore" hidden><h2 class="reader-settings-heading">Reading settings</h2><details id="readerStudyTools" class="settings-advanced"><summary>Study tools</summary></details>
     <div class="chrome-more-row">
-      <label for="reciterSelect">Reciter</label>
+      <label for="reciterSelect">Recording</label>
       <select id="reciterSelect"></select>
     </div>
+    <details id="recordingCredits" class="settings-advanced"><summary>About sources</summary>
+      <p><bdi lang="ar">وِرْد</bdi> · <a href="https://archive.org/details/QuranicRecitationAlHadr" target="_blank" rel="noopener">Al-Hadr recording</a></p>
+      <p><bdi lang="ar">رِحْلَة</bdi> · <a href="https://archive.org/details/para-07" target="_blank" rel="noopener">Para recording</a></p>
+    </details>
     <div class="chrome-more-row" id="fontRow">
       <label for="fontSelect">Font</label>
       <select id="fontSelect" title="Unicode text font for Letter/Word modes"></select>
@@ -1755,7 +1759,7 @@ __HADHR_SHELL_CSS__
       </select>
     </div>
     <div class="chrome-more-row">
-      <label for="highlightDelaySelect">Al-Hadr highlight delay</label>
+      <label for="highlightDelaySelect">Wird highlight delay</label>
       <select id="highlightDelaySelect" title="If highlighting runs ahead of the voice, increase the delay. Does not change audio seek positions.">
         <option value="0">Off (original timing)</option>
         <option value="100">100 ms later</option>
@@ -1883,7 +1887,7 @@ __HADHR_SHELL_CSS__
   <div class="wi-body" id="wiBody"></div>
 </div>
 
-<div class="controls">
+<div class="controls" role="region" aria-label="Quran audio player">
   <div class="scrubber" id="scrubber"></div>
   <div class="browse-bar" id="browseBar">
     <button class="browse-step" id="browsePrev">&#8592;</button>
@@ -1892,6 +1896,10 @@ __HADHR_SHELL_CSS__
     <button class="browse-step" id="browseNext">&#8594;</button>
   </div>
   <div class="controls-row">
+    <div id="recordingIdentity"><bdi id="recordingName"></bdi><bdi id="recordingJuz" lang="ar" dir="rtl" hidden></bdi></div>
+    <button type="button" class="hadhr-skip" id="skipBack10" title="Back 10 seconds" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11H2V8m.7 2.5A9 9 0 1 1 3 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
+    <button type="button" class="hadhr-skip" id="skipForward10" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h3V8m-.7 2.5A9 9 0 1 0 21 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
+    <button type="button" id="playerSpeedBtn" title="Playback speed" aria-label="Playback speed" aria-controls="xpMenu">1×</button>
     <div class="info-bar">
       <div class="info-avatar" id="infoAvatar">AS</div>
       <div class="info-text">
@@ -2142,8 +2150,8 @@ function applyLocalAlhadrAvailability() {
     const dir = localPackDirFor(opt.value), state = LOCAL_PACK_STATE[dir];
     opt.hidden = false;
     opt.disabled = state === false;
-    if (state === true && LOCAL_MANIFESTS[dir]?.label) opt.textContent = LOCAL_MANIFESTS[dir].label;
-    else if (state === false) opt.textContent = opt.textContent.replace(/ \(unavailable\)$/, '') + ' (unavailable)';
+    const name=RECITERS.find(row=>row[0]===opt.value)?.[1]||opt.value;
+    opt.textContent=name+(state===false?' (unavailable)':'');
   }
   if (!LOCAL_ALHADR_AVAILABLE && isLocalReciter()) {
     RECITER_CONFIG = firstOnlineReciter();
@@ -3102,10 +3110,23 @@ RECITERS.forEach(([config, name]) => {
 function reciterInitials(name) {
   return name.split(/[\s(]/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
+const hadhrJuzFormatter=new Intl.NumberFormat('ar',{numberingSystem:'arab',useGrouping:false});
+function syncHadhrRecordingIdentity(v){
+  const name=RECITERS.find(row=>row[0]===RECITER_CONFIG)?.[1]||'Quran recitation';
+  const local=isLocalReciter();
+  const n=document.getElementById('recordingName'), j=document.getElementById('recordingJuz');
+  if(n.textContent!==name)n.textContent=name;
+  n.lang=local?'ar':'';
+  const juz=local&&(browseMode==='juz'?currentJuz:(v?.localJuz||v?.juz));
+  j.hidden=!juz;
+  const part=juz ? (Number(juz)===1?'الجزء الأول':'الجزء '+hadhrJuzFormatter.format(juz)) : '';
+  if(j.textContent!==part)j.textContent=part;
+}
 function refreshReciterInfo() {
   const name = RECITERS.find(r => r[0] === RECITER_CONFIG)?.[1] || RECITER_CONFIG;
   infoName.textContent = name;
   infoAvatar.textContent = reciterInitials(name);
+  syncHadhrRecordingIdentity();
 }
 reciterSelect.addEventListener('change', async () => {
   const switchFrom=VERSES[currentVerseIdx];
@@ -3914,6 +3935,7 @@ function refreshInfoBar(idx,visualOnly=false) {
   if (place) text += ' · ' + place;
   if(v.letterTimingApproximate&&mode==='letter')text+=' · Word timing only';
   infoMeta.textContent = text;
+  syncHadhrRecordingIdentity(v);
   readerSync(idx);
   readerUpdatePlayButtons();
 }
@@ -5046,12 +5068,9 @@ scheduleChromeConceal();
 
 seek.addEventListener('mousedown', () => userSeeking = true);
 seek.addEventListener('touchstart', () => userSeeking = true);
-seek.addEventListener('change', () => {
-  userSeeking=false;
-  if(readerLoading||pendingAudioSeek)return;
+function seekWithinRecording(ms) {
+  if(readerLoading||pendingAudioSeek||!audio.duration||!currentAudioKey)return;
   cancelTapWordStop();
-  if(!audio.duration||!currentAudioKey)return;
-  const ms=Number(seek.value)/1000*audio.duration*1000;
   const candidates=VERSES.map((v,idx)=>({v,idx})).filter(x=>x.v.audio===currentAudioKey&&readerValidSpan(x.v.source_offset_ms,x.v.duration_ms));
   if(!candidates.length)return;
   const start=Math.min(...candidates.map(x=>Number(x.v.source_offset_ms)));
@@ -5063,7 +5082,18 @@ seek.addEventListener('change', () => {
     const next=candidates.filter(x=>Number(x.v.source_offset_ms)>target).sort((a,b)=>Number(a.v.source_offset_ms)-Number(b.v.source_offset_ms))[0];
     if(next)seekToWordMs(Number(next.v.source_offset_ms),next.idx,!audio.paused);
   }
+}
+seek.addEventListener('change', () => {
+  userSeeking=false;
+  seekWithinRecording(Number(seek.value)/1000*audio.duration*1000);
 });
+for(const [id, seconds] of [['skipBack10',-10],['skipForward10',10]]){
+  document.getElementById(id).addEventListener('click',()=>{
+    if(browsing)exitBrowse();
+    revealPlaybackChrome();
+    seekWithinRecording((audio.currentTime+seconds)*1000);
+  });
+}
 
 document.getElementById('modeLetter').addEventListener('click', () => setMode('letter'));
 document.getElementById('modeWord').addEventListener('click', () => setMode('word'));
@@ -5265,7 +5295,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
       items = SURAH_INDEX.map(s => ({key:String(s.num), number:s.num, name:s.name, ar:s.nameArabic, disabled:!!Array.from(surahSelect.options).find(o=>+o.value===s.num)?.disabled}));
     } else if (readerTab === 'juz') {
       if (!isLocalReciter() || !LOCAL_ALHADR_AVAILABLE) {
-        const note=document.createElement('p'); note.className='reader-nav-help'; note.textContent='Choose the Al-Hadr reciter in settings to browse available juz alignments.'; list.append(note); return;
+        const note=document.createElement('p'); note.className='reader-nav-help'; note.textContent='Choose Wird or Rihla in Reading settings to browse Juz recordings.'; list.append(note); return;
       }
       items=Array.from(juzSelect.options).map(o=>({key:o.value,number:o.value,name:'Juz '+o.value,disabled:o.disabled}));
     } else {
@@ -5809,7 +5839,7 @@ function xpSetSleep(mode) {
 const xpMenuBtn = document.createElement('button');
 xpMenuBtn.id = 'xpMenuBtn'; xpMenuBtn.type = 'button'; xpMenuBtn.title = 'Playback options';
 xpMenuBtn.setAttribute('aria-label', 'Playback options'); xpMenuBtn.textContent = '🔁';
-nextAyahBtn.after(xpMenuBtn);
+document.getElementById('playerSpeedBtn').after(xpMenuBtn);
 const xpMenu = document.createElement('div');
 xpMenu.className = 'xp-menu'; xpMenu.id = 'xpMenu'; xpMenu.hidden = true;
 xpMenu.setAttribute('role', 'dialog'); xpMenu.setAttribute('aria-label', 'Playback options');
@@ -5826,6 +5856,28 @@ const xpSpeed=document.createElement('label');
 xpSpeed.className='xp-speed'; xpSpeed.append('Playback speed',document.getElementById('speedSelect'));
 xpMenu.prepend(xpSpeed);
 document.body.append(xpMenu);
+const ayahActions=document.createElement('div');
+ayahActions.className='hadhr-ayah-actions';
+for(const [button,label] of [[prevAyahBtn,'Previous ayah'],[nextAyahBtn,'Next ayah']]){
+  button.textContent=label;
+  button.classList.remove('transport-btn');
+  ayahActions.append(button);
+}
+xpMenu.insertBefore(ayahActions,xpSpeed.nextSibling);
+const playerSpeedButton=document.getElementById('playerSpeedBtn');
+function syncHadhrPlayerSpeed(){
+  const label=String(audio.playbackRate)+'×';
+  playerSpeedButton.textContent=label;
+  playerSpeedButton.setAttribute('aria-label','Playback speed '+label);
+}
+syncHadhrPlayerSpeed();
+audio.addEventListener('ratechange',syncHadhrPlayerSpeed);
+playerSpeedButton.addEventListener('click',e=>{
+  e.stopPropagation();
+  if(xpMenu.hidden)xpMenuBtn.click();
+  document.getElementById('speedSelect').focus({preventScroll:true});
+});
+
 function xpRenderMenu() {
   for (const b of xpMenu.querySelectorAll('[data-k="repeat"] button')) b.setAttribute('aria-pressed', String(Number(b.dataset.v) === xpState.repeat));
   for (const b of xpMenu.querySelectorAll('[data-k="sleep"] button')) {
