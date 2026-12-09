@@ -1929,6 +1929,8 @@ const GLYPH_V1 = __GLYPH_V1_JSON__;
 // Per-page QCF fonts: key = "v1:50" / "v2:50" / "v4:50".
 const loadedPageFonts = new Set();
 const loadingPageFonts = new Map();
+const failedPageFonts = new Set();
+let mushafFontRepaint = 0;
 const QCF_FONT_URL = {
   v1: (p) => 'https://verses.quran.foundation/fonts/quran/hafs/v1/woff2/p' + p + '.woff2',
   v2: (p) => 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p' + p + '.woff2',
@@ -1939,17 +1941,44 @@ async function ensurePageFont(edition,page){
   if(!page||!QCF_FONT_URL[edition])return false;
   const key=edition+':'+page;
   if(loadedPageFonts.has(key))return true;
+  if(failedPageFonts.has(key))return false;
   if(loadingPageFonts.has(key))return loadingPageFonts.get(key);
   const job=(async()=>{
+    let timer;
     try{
       const font=new FontFace(QCF_FAMILY_PREFIX[edition]+page,'url('+QCF_FONT_URL[edition](page)+')');
-      await font.load();document.fonts.add(font);loadedPageFonts.add(key);
-      requestAnimationFrame(markShortMushafLines);
+      const ready=await Promise.race([font.load().then(()=>true),new Promise(done=>{timer=setTimeout(()=>done(false),2500);})]);
+      if(!ready){failedPageFonts.add(key);return false;}
+      document.fonts.add(font);loadedPageFonts.add(key);
       return true;
-    }catch(_){return false;}
+    }catch(_){failedPageFonts.add(key);return false;}
+    finally{clearTimeout(timer);}
   })();
   loadingPageFonts.set(key,job);
   try{return await job;}finally{loadingPageFonts.delete(key);}
+}
+
+// Show the finished typesetting, or settle on readable Arabic if the font fails.
+function watchMushafPageFont(page) {
+  if(!page?.dataset.fontPending||page.dataset.fontWaiting)return;
+  page.dataset.fontWaiting='true';
+  ensurePageFont(page.dataset.fontPending,+page.dataset.pageNum).then(ready=>{
+    if(!page.isConnected)return;
+    delete page.dataset.fontWaiting;
+    if(!ready){
+      delete page.dataset.fontPending;
+      page.removeAttribute('aria-busy');
+      page.querySelector('.mushaf-font-placeholder')?.remove();
+      requestAnimationFrame(markShortMushafLines);
+      return;
+    }
+    if(!page.classList.contains('is-visible')||mushafFontRepaint)return;
+    mushafFontRepaint=requestAnimationFrame(()=>{
+      mushafFontRepaint=0;
+      if(!page.isConnected||readerPresentation!=='reading')return;
+      renderMushafPages(currentPageIdx);updateHighlight();
+    });
+  });
 }
 
 async function ensureTajweedFont(page) {
@@ -2687,7 +2716,7 @@ function applyPageViewMode() {
   if (pageNavEl) pageNavEl.classList.toggle('visible', pageViewMode === 'page' && mushafPageCount > 0);
   if (pageViewMode === 'page') showMushafPage(currentPageIdx);
   else {
-    mushafPagesEl.querySelectorAll('.mushaf-page').forEach(p => p.classList.add('is-visible'));
+    mushafPagesEl.querySelectorAll('.mushaf-page').forEach(p => {p.classList.add('is-visible');watchMushafPageFont(p);});
   }
 }
 
@@ -2701,6 +2730,13 @@ function showMushafPage(i) {
   currentPageIdx = Math.max(0, Math.min(i, mushafPageCount - 1));
   pages.forEach((p, pi) => p.classList.toggle('is-visible', pageViewMode !== 'page' || pi === currentPageIdx));
   const visible = pages[currentPageIdx];
+  watchMushafPageFont(visible);
+  const adjacent=pages[currentPageIdx+1];
+  if(visible?.dataset.fontPending&&adjacent?.dataset.fontPending){
+    ensurePageFont(visible.dataset.fontPending,+visible.dataset.pageNum).then(()=>{
+      if(visible.isConnected&&adjacent.isConnected&&adjacent.dataset.fontPending)ensurePageFont(adjacent.dataset.fontPending,+adjacent.dataset.pageNum);
+    });
+  }else if(adjacent?.dataset.fontPending)ensurePageFont(adjacent.dataset.fontPending,+adjacent.dataset.pageNum);
   requestAnimationFrame(markShortMushafLines);
   const pageNum = visible && visible.dataset.pageNum ? visible.dataset.pageNum : (currentPageIdx + 1);
   if (pageLabelEl) {
@@ -3433,7 +3469,7 @@ function readerGroupWordPages(verses){
 function readerPageNumbers(verses){
   return [...new Set(verses.flatMap(v=>[v.page,...(v.wordPages||[])]).filter(Boolean))];
 }
-function renderMushafPages() {
+function renderMushafPages(keepPage = null) {
   if(readerPresentation==='translation'){renderVerseReader();return;}
   readerStopGloss();readerClearLetterRange();
   mushafPagesEl.innerHTML = '';
@@ -3472,7 +3508,18 @@ function renderMushafPages() {
     flow.lang='ar';flow.dir='rtl';
     const profile = layoutProfile();
     const fontEdition=profile.pageFont==='v1'?'v1':((tajweedOn||profile.tajweedForced)?'v4':'v2');
-    const useGlyphs=!withLetters&&profile.kind==='glyph'&&g.page&&loadedPageFonts.has(fontEdition+':'+g.page);
+    const wantsGlyphs=!withLetters&&profile.kind==='glyph'&&g.page;
+    const fontKey=fontEdition+':'+g.page;
+    const useGlyphs=wantsGlyphs&&loadedPageFonts.has(fontKey);
+    if(wantsGlyphs&&!useGlyphs&&!failedPageFonts.has(fontKey)){
+      pageDiv.dataset.fontPending=fontEdition;
+      pageDiv.setAttribute('aria-busy','true');
+      const pending=document.createElement('div');
+      pending.className='mushaf-font-placeholder';
+      pending.setAttribute('role','status');
+      pending.textContent='Loading Mushaf page…';
+      pageDiv.appendChild(pending);
+    }
     if(!useGlyphs)flow.classList.add('native-words');
     if (useGlyphs) {
       flow.style.fontFamily = QCF_FAMILY_PREFIX[fontEdition] + g.page + ', "Traditional Arabic", serif';
@@ -3592,7 +3639,7 @@ function renderMushafPages() {
   });
   mushafPageCount = pageGroups.length;
   // Keep the viewer on the page that matches the current ayah (or first page).
-  currentPageIdx=pageIndexForVerse(currentVerseIdx,VERSES[currentVerseIdx]?readerActiveWordForVerse(VERSES[currentVerseIdx]):null);
+  currentPageIdx=keepPage ?? pageIndexForVerse(currentVerseIdx,VERSES[currentVerseIdx]?readerActiveWordForVerse(VERSES[currentVerseIdx]):null);
   applyPageViewMode();
   // Defer until fonts/glyphs have laid out so short-line detection is real.
   requestAnimationFrame(() => requestAnimationFrame(markShortMushafLines));
@@ -4068,15 +4115,6 @@ async function loadJuz(juzNum, opts) {
     seekToWordMs(ms,idx,keepPlaying);
     finalizeLoadPosition({openPage:opts.openPage});
 
-    const profile = layoutProfile();
-    if (profile.kind === 'glyph') {
-      const pages = readerPageNumbers(VERSES);
-      const useV4 = tajweedOn || profile.tajweedForced;
-      const edition = profile.pageFont === 'v1' ? 'v1' : (useV4 ? 'v4' : 'v2');
-      Promise.all(pages.map(p => ensurePageFont(edition, p))).then(() => {
-        if (request===readerLoadToken&&currentJuz===juzNum&&readerPresentation==='reading'){renderMushafPages();lastScrollKey='';updateHighlight();}
-      }).catch(() => {});
-    }
 
     if(!pendingAudioSeek&&!loadStatusEl.classList.contains('error'))loadStatusEl.textContent = 'Juz ' + juzNum + ' · ' + VERSES.length + ' ayahs';
   } catch (err) {
@@ -4342,17 +4380,6 @@ async function loadSurah(num, opts) {
     const ms=Number.isFinite(candidate)&&candidate*1000>=start-40&&candidate*1000<end?Math.max(start,candidate*1000):start;
     seekToWordMs(ms,idx,keepPlaying);
     finalizeLoadPosition({openPage:opts.openPage});
-
-    // Preload mushaf fonts in the background — never block Fatiha→Baqarah handoff.
-    const profile = layoutProfile();
-    if (profile.kind === 'glyph') {
-      const pages = readerPageNumbers(VERSES);
-      const useV4 = tajweedOn || profile.tajweedForced;
-      const edition = profile.pageFont === 'v1' ? 'v1' : (useV4 ? 'v4' : 'v2');
-      Promise.all(pages.map(p => ensurePageFont(edition, p))).then(() => {
-        if(request===readerLoadToken&&currentSurah===num&&readerPresentation==='reading'){renderMushafPages();lastScrollKey='';updateHighlight();}
-      }).catch(() => {});
-    }
 
     if (browsing) exitBrowse();
     if(VERSES[currentVerseIdx]?.audio&&!pendingAudioSeek&&!loadStatusEl.classList.contains('error')){const missing=VERSES.filter(v=>!v.audio).length;loadStatusEl.textContent=meta.nameArabic+' · '+VERSES.length+' ayahs'+(missing?' · '+missing+' without aligned audio':'');}
@@ -4670,8 +4697,8 @@ function updateHighlight() {
     refreshScrubber(visualIdx);refreshInfoBar(visualIdx,true);
   }
   const v=VERSES[visualIdx];if(!v)return;
-  const activeWord=activeWordAtMs(v,visualMs);
-  syncPageToVerse(visualIdx);
+  const showFollow=experience!=='read'||readerPresentation==='translation';
+  const activeWord=showFollow?activeWordAtMs(v,visualMs):null;
   const scope = verseDomScope(v);
 
   // Timed basmalah header (local Al-Hadr, surahs with bismillahPre).
@@ -4680,7 +4707,7 @@ function updateHighlight() {
     : null;
   document.querySelectorAll('.bismillah .bismillah-word').forEach(el => {
     const parentSurah = el.closest('.bismillah');
-    if (v.ayah!==1 || (parentSurah && parentSurah.dataset.surah !== String(v.surah))) {
+    if (!showFollow || v.ayah!==1 || (parentSurah && parentSurah.dataset.surah !== String(v.surah))) {
       el.classList.remove('active-word');
       return;
     }
@@ -4702,7 +4729,7 @@ function updateHighlight() {
   // Word wash/box for Letter, Word, and Mushaf (Letter uses a lighter wash via CSS).
   document.querySelectorAll('.mushaf-pages .word' + scope).forEach(el => {
     el.classList.toggle('active-word',activeWord!==null&&+el.dataset.word===activeWord);
-    el.classList.toggle('active-ayah',v.alignmentVerified===false&&!audio.paused);
+    el.classList.toggle('active-ayah',showFollow&&v.alignmentVerified===false&&!audio.paused);
   });
   document.querySelectorAll('.mushaf-pages .word.active-word,.mushaf-pages .word.active-ayah').forEach(el => {
     if(el.classList.contains('bismillah-word'))return;
@@ -4710,7 +4737,7 @@ function updateHighlight() {
       el.classList.remove('active-word','active-ayah');
     }
   });
-  scrollToPlayback(visualIdx,changed&&!audio.paused&&followScrollMode!=='off');
+  if(showFollow)scrollToPlayback(visualIdx,changed&&!audio.paused&&followScrollMode!=='off');
   if(!audio.paused)readerAdvancePlayback(false);
 }
 
@@ -4950,22 +4977,19 @@ function setTapWordMode(on) {
   syncTapWordButton();
 }
 function applyExperience(shouldRender = true) {
+  const previousExperience=document.body.dataset.experience;
   document.body.dataset.experience = experience;
   document.body.dataset.readingStyle = readingStyle;
   Object.entries(experienceButtons).forEach(([key, btn]) => btn.classList.toggle('on', key === experience));
   const reflow = readingStyle === 'reflow';
   typographyPanel.classList.toggle('settings-hidden', !reflow);
   fontRow.classList.toggle('settings-hidden', !reflow);
-  if (experience === 'explore') {
-    setTapWordMode(true);
-    setMode('word');
-  } else if (experience === 'follow') {
-    setTapWordMode(false);
-    setMode(followPreference);
-  } else {
-    setTapWordMode(false);
-    setMode(reflow ? 'word' : 'mushaf');
-  }
+  const nextMode=experience==='explore'?'word':reflow?(experience==='follow'?followPreference:'word'):'mushaf';
+  setTapWordMode(experience==='explore');
+  const samePaper=previousExperience!==experience&&
+    ['read','follow'].includes(previousExperience)&&['read','follow'].includes(experience)&&mode===nextMode;
+  if(samePaper){clearHighlights();if(experience==='follow')updateHighlight();return;}
+  setMode(nextMode);
   if (shouldRender && VERSES.length) renderMushafPages();
 }
 Object.entries(experienceButtons).forEach(([key, btn]) => {
