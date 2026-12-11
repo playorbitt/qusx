@@ -2983,6 +2983,8 @@ let followScrollMode = localStorage.getItem('quran-follow-scroll') || 'keep-up';
 let grammarHoverOn = localStorage.getItem('quran-grammar-hover') === '1';
 let grammarClickOn = localStorage.getItem('quran-grammar-click') === '1';
 let currentPageIdx = 0;
+// Manual browsing is not a seek. Keep the selected sheet until audio leaves its current sheet.
+let followManualAudioPage = null;
 let mushafPageCount = 0;
 
 const pageViewSelect = document.getElementById('pageViewSelect');
@@ -3142,6 +3144,8 @@ async function goMushafPage(delta) {
   if (target >= 0 && target < mushafPageCount) {
     // Cancel an in-flight follow scroll from the previous printed page.
     window.scrollTo({top:window.scrollY,behavior:'instant'});
+    followManualAudioPage = !audio.paused && readerVisualIdx >= 0
+      ? pageIndexForVerse(readerVisualIdx,readerActiveWordForVerse(VERSES[readerVisualIdx])) : null;
     showMushafPage(target);
     lastScrollKey='';
     clearHighlights();
@@ -3205,12 +3209,14 @@ function pageIndexForVerse(idx,wordIdx){
   return currentPageIdx;
 }
 function readerActiveWordForVerse(v){
+  if(!v)return null;
   if(pendingAudioSeek?.verse===v)return activeWordAtMs(v,pendingAudioSeek.ms)??1;
   if(v.audio!==currentAudioKey||!readerAudioMatches(v.audio))return null;
   return activeWordAtMs(v,readerHighlightTimeMs());
 }
 function syncPageToVerse(idx, explicit=false){
   if(!explicit)return;
+  followManualAudioPage=null;
   if(readerPresentation==='translation'||pageViewMode!=='page')return;
   const v=VERSES[idx];if(!v)return;
   const pi=pageIndexForVerse(idx,readerActiveWordForVerse(v));
@@ -4852,6 +4858,24 @@ function readerPlaybackSurface(){
     ? mushafPagesEl.querySelector('.mushaf-page.is-visible')
     : mushafPagesEl;
 }
+function followAudioToPrintedPage(idx, word) {
+  if (experience!=='follow' || followScrollMode==='off' || audio.paused
+      || readerPresentation==='translation' || pageViewMode!=='page' || pageNavBusy) return false;
+  const v=VERSES[idx];
+  // Don't jump on an alignment gap. An explicitly untimed ayah can follow by ayah.
+  if (!v || (word==null && v.alignmentVerified!==false)) return false;
+  const dest=pageIndexForVerse(idx,word);
+  if (dest===currentPageIdx) { followManualAudioPage=null; return false; }
+  if (dest===followManualAudioPage) return false;
+  followManualAudioPage=null;
+  // Change the paper, not the media position. Resolve the highlight only after that.
+  window.scrollTo({top:window.scrollY,behavior:'instant'});
+  clearHighlights();
+  showMushafPage(dest);
+  lastScrollKey='';
+  updateMadaniPageRoute();
+  return true;
+}
 function scrollToPlayback(idx, force) {
   const v = VERSES[idx];
   if (!v) return;
@@ -5096,6 +5120,7 @@ function updateHighlight() {
   const v=VERSES[visualIdx];if(!v)return;
   const showFollow=experience!=='read'||readerPresentation==='translation';
   const activeWord=showFollow?activeWordAtMs(v,visualMs):null;
+  const turned=followAudioToPrintedPage(visualIdx,activeWord);
   const scope = verseDomScope(v);
   const surface=readerPlaybackSurface();
 
@@ -5135,7 +5160,7 @@ function updateHighlight() {
       el.classList.remove('active-word','active-ayah');
     }
   });
-  if(showFollow)scrollToPlayback(visualIdx,changed&&!audio.paused&&followScrollMode!=='off');
+  if(showFollow)scrollToPlayback(visualIdx,(changed||turned)&&!audio.paused&&followScrollMode!=='off');
   if(!audio.paused)readerAdvancePlayback(false);
 }
 
@@ -5397,6 +5422,7 @@ function setTapWordMode(on) {
 }
 function applyExperience(shouldRender = true) {
   const previousExperience=document.body.dataset.experience;
+  if(previousExperience!==experience)followManualAudioPage=null;
   document.body.dataset.experience = experience;
   document.body.dataset.readingStyle = readingStyle;
   Object.entries(experienceButtons).forEach(([key, btn]) => btn.classList.toggle('on', key === experience));
