@@ -1,0 +1,51 @@
+{
+  "name": "@digitalkhatt/text-component",
+  "version": "0.1.0-beta.1",
+  "description": "Justified inline and block Quranic Arabic with the DigitalKhatt Madina font and the <dk-text> web component.",
+  "type": "module",
+  "license": "(MIT AND OFL-1.1)",
+  "homepage": "https://digitalkhatt.github.io/digitalkhatt-js/demo/",
+  "bugs": {
+    "url": "https://github.com/DigitalKhatt/digitalkhatt-js/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DigitalKhatt/digitalkhatt-js.git",
+    "directory": "packages/text-component"
+  },
+  "keywords": ["quran", "arabic", "madina", "kashida", "web-component", "wasm"],
+  "main": "./main.js",
+  "types": "./main.d.ts",
+  "exports": {
+    ".": {
+      "types": "./main.d.ts",
+      "default": "./main.js"
+    },
+    "./policy": {
+      "types": "./policy.d.ts",
+      "default": "./policy.js"
+    }
+  },
+  "files": [
+    "main.js",
+    "main.d.ts",
+    "policy.js",
+    "policy.d.ts",
+    "core/*.js",
+    "assets/runtime.json",
+    "assets/dkayahwasm.js",
+    "assets/dkayahwasm.data",
+    "assets/dkayahwasm.wasm",
+    "assets/fonts/madina/LICENSE",
+    "assets/LICENSE",
+    "assets/THIRD-PARTY-NOTICES.txt"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "node serve.mjs 8140"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}
