@@ -22,3 +22,7 @@ local_para/*
 !local_para/timings-v1/*.json
 
 _routes.json
+
+!vendor/
+!vendor/digitalkhatt/
+!vendor/digitalkhatt/**

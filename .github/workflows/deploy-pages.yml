@@ -1,15 +1,15 @@
 name: Deploy to hadhr.pages.dev
-# Every push to main publishes the reader to Cloudflare Pages (project "hadhr").
+# Main publishes production; the named feature branch publishes an isolated Pages preview.
 # Only the files the site needs are uploaded: the page, its data and the two word-timing
 # packs and their on-demand shards. The separate audio files stream from R2.
 on:
   push:
-    branches: [main]
+    branches: [main, feature/digitalkhatt-preview]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: deploy-pages
+  group: deploy-pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   deploy:
@@ -24,6 +24,7 @@ jobs:
         run: |
           mkdir -p dist/local_alhadr dist/local_para
           cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png dist/
+          cp -R vendor dist/
           for f in *.json; do case "$f" in package*.json|_routes.json) ;; *) cp "$f" dist/ ;; esac; done
           cp local_alhadr/manifest.json dist/local_alhadr/
           cp local_para/manifest.json dist/local_para/
@@ -37,4 +38,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 8e10c3ab6350f3d98952f490bc32da31
-          command: pages deploy dist --project-name hadhr --branch main --commit-hash ${{ github.sha }}
+          command: pages deploy dist --project-name hadhr --branch ${{ github.ref_name }} --commit-hash ${{ github.sha }}

@@ -444,6 +444,29 @@ html = """<!DOCTYPE html>
     padding-bottom: 8px;
     border-bottom: 1px solid color-mix(in srgb, var(--frame) 32%, transparent);
   }
+
+  /* The opt-in DigitalKhatt comparison never replaces timed word elements. */
+  .digital-khatt-preview {
+    direction: ltr; font: 13px/1.45 "Segoe UI", sans-serif;
+    color: var(--ink); margin: 0 0 14px; border: 1px solid var(--frame);
+    border-radius: 8px; background: var(--page); overflow: visible;
+  }
+  .digital-khatt-preview > summary {
+    cursor: pointer; padding: 10px 14px; color: var(--ink); font-weight: 600;
+  }
+  .digital-khatt-preview[open] > summary { border-bottom: 1px solid var(--frame); }
+  .digital-khatt-preview > p { margin: 8px 14px; color: var(--ink-muted); }
+  .digital-khatt-body {
+    padding: 10px 12px 18px; direction: rtl; font-size: var(--reader-size);
+    font-family: 'UthmanicHafs', 'Scheherazade New', serif;
+    line-height: 1.75; color: var(--ink); overflow: visible;
+  }
+  .digital-khatt-body dk-text {
+    display: block; box-sizing: border-box; width: 100%; max-width: 100%;
+    margin-block: 0.12em; color: inherit;
+  }
+  .digital-khatt-body .dk-short { text-align: center; }
+  .digital-khatt-preview[aria-busy="true"] .digital-khatt-body { display: none; }
   .mushaf-text {
     direction: rtl;
     font-size: var(--reader-size);
@@ -2790,6 +2813,8 @@ let followScrollMode = localStorage.getItem('quran-follow-scroll') || 'keep-up';
 let grammarHoverOn = localStorage.getItem('quran-grammar-hover') === '1';
 let grammarClickOn = localStorage.getItem('quran-grammar-click') === '1';
 let currentPageIdx = 0;
+// Manual browsing is not a seek. Keep the selected sheet until audio leaves its current sheet.
+let followManualAudioPage = null;
 let mushafPageCount = 0;
 
 const pageViewSelect = document.getElementById('pageViewSelect');
@@ -2949,6 +2974,8 @@ async function goMushafPage(delta) {
   if (target >= 0 && target < mushafPageCount) {
     // Cancel an in-flight follow scroll from the previous printed page.
     window.scrollTo({top:window.scrollY,behavior:'instant'});
+    followManualAudioPage = !audio.paused && readerVisualIdx >= 0
+      ? pageIndexForVerse(readerVisualIdx,readerActiveWordForVerse(VERSES[readerVisualIdx])) : null;
     showMushafPage(target);
     lastScrollKey='';
     clearHighlights();
@@ -3012,12 +3039,14 @@ function pageIndexForVerse(idx,wordIdx){
   return currentPageIdx;
 }
 function readerActiveWordForVerse(v){
+  if(!v)return null;
   if(pendingAudioSeek?.verse===v)return activeWordAtMs(v,pendingAudioSeek.ms)??1;
   if(v.audio!==currentAudioKey||!readerAudioMatches(v.audio))return null;
   return activeWordAtMs(v,readerHighlightTimeMs());
 }
 function syncPageToVerse(idx, explicit=false){
   if(!explicit)return;
+  followManualAudioPage=null;
   if(readerPresentation==='translation'||pageViewMode!=='page')return;
   const v=VERSES[idx];if(!v)return;
   const pi=pageIndexForVerse(idx,readerActiveWordForVerse(v));
@@ -3657,6 +3686,122 @@ function readerGroupWordPages(verses){
 function readerPageNumbers(verses){
   return [...new Set(verses.flatMap(v=>[v.page,...(v.wordPages||[])]).filter(Boolean))];
 }
+
+// An independent, read-only proof of the DigitalKhatt beta. Use the exact
+// QUSX word text and the current page/line pins; never rewrite timing data.
+function digitalKhattPageLines(group) {
+  const rows=[];
+  let line=null, lineNum=null;
+  const bismillahShown=new Set();
+  for(const segment of group.segments){
+    const v=segment.v;
+    const words=v.qusxWords||[];
+    if(segment.from<1||segment.to>words.length||segment.from>segment.to)throw Error('Invalid page scope');
+    const meta=SURAH_INDEX.find(x=>x.num===v.surah);
+    if(segment.from===1&&v.ayah===1&&meta?.bismillahPre&&v.surah!==1&&!bismillahShown.has(v.surah)){
+      bismillahShown.add(v.surah);
+      // Match the existing reader's displayed basmalah exactly.
+      const text=v.basmalahWords?.length
+        ?v.basmalahWords.map(row=>row[3]||'').join(' ')
+        :'بِسْمِ اللَّهِ الرَّحْمَـٰنِ الرَّحِيمِ';
+      if(!text.trim())throw Error('Missing basmalah');
+      rows.push({text,short:true,bismillah:true});line=null;lineNum=null;
+    }
+    for(let w=segment.from;w<=segment.to;w++){
+      const text=words[w-1];
+      if(typeof text!=='string'||!text.trim())throw Error('Missing canonical word');
+      const pin=v.wordLines?.[w-1];
+      if(pin==null)throw Error('Missing canonical line pin');
+      if(!line||pin!==lineNum){
+        line={words:[],tokens:[],short:false};rows.push(line);lineNum=pin;
+      }
+      line.words.push({surah:v.surah,ayah:v.ayah,word:w,text});
+      line.tokens.push(text);
+    }
+    if(segment.to===words.length&&line){
+      line.tokens.push('۝'+toArabicDigits(v.ayah));
+      if(v.sajda)line.tokens.push('۩');
+    }
+  }
+  return rows.map(row=>row.bismillah?row:{...row,text:row.tokens.join(' '),short:row.words.length<=2||Number(group.page)<=2});
+}
+
+let digitalKhattImport=null;
+function digitalKhattPreview(group){
+  const panel=document.createElement('details');
+  panel.className='digital-khatt-preview';
+  const summary=document.createElement('summary');
+  summary.textContent='DigitalKhatt · New Madina preview (beta)';
+  panel.appendChild(summary);
+  const notice=document.createElement('p');
+  notice.textContent='Read-only comparison. Your normal Mushaf below keeps audio highlighting and word tapping. Uses the same loaded Quran text and source line groups; short lines may wrap on narrow screens.';
+  panel.appendChild(notice);
+  const status=document.createElement('p');status.setAttribute('role','status');status.hidden=true;
+  panel.appendChild(status);
+  const body=document.createElement('div');
+  body.className='digital-khatt-body';body.lang='ar';body.dir='rtl';
+  panel.appendChild(body);
+  let generation=0;
+  const cleanup=()=>{generation++;body.replaceChildren();body.style.visibility='';panel.removeAttribute('aria-busy');delete panel.dataset.ready;status.hidden=true;};
+  panel.addEventListener('toggle',async()=>{
+    if(!panel.open){cleanup();return;}
+    const id=++generation;
+    panel.setAttribute('aria-busy','true');status.hidden=false;status.textContent='Loading DigitalKhatt…';
+    try{
+      // Loaded only when the reader requests a comparison; no cost on the
+      // default path. Keep all renderer assets same-origin and version pinned.
+      digitalKhattImport??=import(new URL('vendor/digitalkhatt/main.js',document.baseURI).href);
+      await digitalKhattImport;
+      if(id!==generation||!panel.isConnected||!panel.open)return;
+      const rows=digitalKhattPageLines(group);
+      if(!rows.length)throw Error('No source lines available');
+      // Do not inject markup or change the Quranic characters. Use textContent.
+      const nodes=rows.map(row=>{
+        const el=document.createElement('dk-text');el.lang='ar';el.dir='rtl';
+        el.setAttribute('block','');
+        if(!row.short)el.setAttribute('single-line','');
+        else el.classList.add('dk-short');
+        if(tajweedOn||layoutProfile().tajweedForced)el.setAttribute('tajweed','');
+        el.textContent=row.text;
+        return el;
+      });
+      body.replaceChildren(...nodes);
+      // The original remains visible throughout. Reveal the comparison only
+      // after every canvas resolves, and fail closed on missing text or glyphs.
+      panel.removeAttribute('aria-busy');
+      body.style.visibility='hidden';
+      let timer;
+      try{
+        await Promise.race([
+          Promise.all(nodes.map((el,i)=>new Promise((resolve,reject)=>{
+            const onLayout=()=>{
+              const lines=el.layout?.lines;
+              if(!lines?.length||!el.shadowRoot?.querySelector('canvas'))return;
+              if(lines.some(l=>l.fallback)||lines.map(l=>l.text).join(' ').replace(/ +/g,' ').trim()!==rows[i].text.replace(/ +/g,' ').trim()){
+                reject(Error('Unverified line layout'));return;
+              }
+              el.removeEventListener('dk-layout',onLayout);resolve();
+            };
+            el.addEventListener('dk-layout',onLayout);onLayout();
+          }))),
+          new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Renderer timed out')),25000);})
+        ]);
+      }finally{clearTimeout(timer);}
+      if(id!==generation||!panel.isConnected||!panel.open)return;
+      body.style.visibility='';status.textContent='New Madina · same loaded passage · read-only';
+      panel.dataset.ready='true';
+    }catch(error){
+      if(id!==generation||!panel.isConnected||!panel.open)return;
+      body.replaceChildren();body.style.visibility='';panel.removeAttribute('aria-busy');
+      status.textContent='Preview unavailable for this page. The original Mushaf remains unchanged.';
+      delete panel.dataset.ready;
+      console.warn('DigitalKhatt preview unavailable',error);
+      if(!customElements.get('dk-text'))digitalKhattImport=null;
+    }
+  });
+  return panel;
+}
+
 function renderMushafPages(keepPage = null) {
   if(readerPresentation==='translation'){renderVerseReader();return;}
   readerStopGloss();readerClearLetterRange();
@@ -3824,6 +3969,9 @@ function renderMushafPages(keepPage = null) {
         badge.textContent = '۩';
         lineDiv.appendChild(badge);
       }
+    }
+    if (['madani-v1','madani-v2','madani-v4-tajweed'].includes(currentLayout)) {
+      pageDiv.appendChild(digitalKhattPreview(g));
     }
     pageDiv.appendChild(flow);
     mushafPagesEl.appendChild(pageDiv);
@@ -4659,6 +4807,24 @@ function readerPlaybackSurface(){
     ? mushafPagesEl.querySelector('.mushaf-page.is-visible')
     : mushafPagesEl;
 }
+function followAudioToPrintedPage(idx, word) {
+  if (experience!=='follow' || followScrollMode==='off' || audio.paused
+      || readerPresentation==='translation' || pageViewMode!=='page' || pageNavBusy) return false;
+  const v=VERSES[idx];
+  // Don't jump on an alignment gap. An explicitly untimed ayah can follow by ayah.
+  if (!v || (word==null && v.alignmentVerified!==false)) return false;
+  const dest=pageIndexForVerse(idx,word);
+  if (dest===currentPageIdx) { followManualAudioPage=null; return false; }
+  if (dest===followManualAudioPage) return false;
+  followManualAudioPage=null;
+  // Change the paper, not the media position. Resolve the highlight only after that.
+  window.scrollTo({top:window.scrollY,behavior:'instant'});
+  clearHighlights();
+  showMushafPage(dest);
+  lastScrollKey='';
+  updateMadaniPageRoute();
+  return true;
+}
 function scrollToPlayback(idx, force) {
   const v = VERSES[idx];
   if (!v) return;
@@ -4903,6 +5069,7 @@ function updateHighlight() {
   const v=VERSES[visualIdx];if(!v)return;
   const showFollow=experience!=='read'||readerPresentation==='translation';
   const activeWord=showFollow?activeWordAtMs(v,visualMs):null;
+  const turned=followAudioToPrintedPage(visualIdx,activeWord);
   const scope = verseDomScope(v);
   const surface=readerPlaybackSurface();
 
@@ -4942,7 +5109,7 @@ function updateHighlight() {
       el.classList.remove('active-word','active-ayah');
     }
   });
-  if(showFollow)scrollToPlayback(visualIdx,changed&&!audio.paused&&followScrollMode!=='off');
+  if(showFollow)scrollToPlayback(visualIdx,(changed||turned)&&!audio.paused&&followScrollMode!=='off');
   if(!audio.paused)readerAdvancePlayback(false);
 }
 
@@ -5204,6 +5371,7 @@ function setTapWordMode(on) {
 }
 function applyExperience(shouldRender = true) {
   const previousExperience=document.body.dataset.experience;
+  if(previousExperience!==experience)followManualAudioPage=null;
   document.body.dataset.experience = experience;
   document.body.dataset.readingStyle = readingStyle;
   Object.entries(experienceButtons).forEach(([key, btn]) => btn.classList.toggle('on', key === experience));

@@ -101,3 +101,9 @@ real manifests and range-served test audio.
 Hadhr on Cloudflare Pages streams the original Juz-sized AAC files through a same-origin route backed by the quran-recitations R2 bucket. Deployments bind that bucket as HADHR_AUDIO. Only the exact Al-Hadr and Para filenames are made available through the route. Native byte ranges allow short reads and accurate seeks; the original Internet Archive URLs remain the playback fallback. Desktop and other installs still use the original links. No audio is checked into this repository.
 
 Source uploads (both marked public domain): [Al-Hadr](https://archive.org/details/QuranicRecitationAlHadr) and [Para](https://archive.org/details/para-07).
+
+### DigitalKhatt (experimental comparison)
+
+On Madani pages, open the **DigitalKhatt · New Madina preview (beta)** control. It is a read-only rendering of the current loaded passage and original QUSX line pins; it does not replace the interactive Mushaf below. Audio, tap-to-seek, word/letter highlighting and progress remain unchanged. The WASM renderer is loaded lazily only when requested. If any line fails the layout check, the preview is discarded and the normal reader remains available. Mobile and desktop-offline compatibility require separate validation.
+
+Vendor package: [DigitalKhatt text-component 0.1.0-beta.1](https://www.npmjs.com/package/@digitalkhatt/text-component/v/0.1.0-beta.1), MIT and OFL-1.1; unmodified package files and notices under `vendor/digitalkhatt`.
