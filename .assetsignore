@@ -22,3 +22,6 @@ local_para/*
 !local_para/timings-v1/*.json
 
 _routes.json
+
+!hadhr_account.mjs
+!hadhr_auth_vendor.mjs
