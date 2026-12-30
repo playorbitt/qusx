@@ -2,11 +2,35 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<base href="/">
 <script>
   if (/^\/p[1-9]\d{0,2}\/$/i.test(location.pathname)) {
     history.replaceState(history.state,'',location.pathname.slice(0,-1)+location.search+location.hash);
   }
 </script>
+<script id="hadhr-invalid-page-check">
+  (() => {
+    const raw = location.pathname;
+    const match = raw.match(/^\/(?:p|page\/|juz\/\d+\/page\/)(\d+)\/?$/i);
+    const j = raw.match(/^\/juz\/(\d+)(?:\/page\/\d+)?\/?$/i);
+    const invalidJuz = /^\/juz(?:\/|$)/i.test(raw) && (!j || !/^[1-9]\d?$/.test(j[1]) || +j[1]>30);
+    if (invalidJuz || (match && (!/^[1-9]\d{0,2}$/.test(match[1]) || Number(match[1]) > 604))) {
+      document.documentElement.classList.add('hadhr-invalid-page');
+      addEventListener('DOMContentLoaded', () => { document.title = 'Page not found | Hadhr'; }, {once:true});
+    }
+  })();
+</script>
+<style id="hadhr-invalid-page-styles">
+  #hadhrInvalidPage { display: none; }
+  html.hadhr-invalid-page body > :not(#hadhrInvalidPage) { display: none !important; }
+  html.hadhr-invalid-page #hadhrInvalidPage {
+    display: block; max-width: 32rem; margin: 0 auto; padding: 2.5rem 1.25rem;
+    font: 1rem/1.55 system-ui, sans-serif;
+  }
+  #hadhrInvalidPage h1 { font-size: 1.5rem; }
+  #hadhrInvalidPage nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+  #hadhrInvalidPage a { color: inherit; text-decoration: underline; }
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>القرآن الكريم — Follow Along</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e7c86'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='white' font-family='serif'%3E%D9%82%3C/text%3E%3C/svg%3E">
@@ -1365,7 +1389,7 @@
   body:not(.reader-translation) .mushaf-page-header{color:var(--text-muted);border-color:var(--border)}
   body:not(.reader-translation) .mushaf-page .bismillah{border-color:var(--border)}
   .controls{direction:ltr;padding:7px 18px 9px;min-height:65px}
-  .controls-row{max-width:1100px!important;gap:12px}
+  .controls-row{max-width:1100px;gap:12px}
   .controls .scrubber{display:none}
   .controls .info-bar{min-width:0;flex:0 1 190px;direction:ltr}
   .controls .info-text{text-align:left;min-width:0}
@@ -1538,6 +1562,11 @@
   body:not(.reader-translation) .mushaf-text { width:fit-content; max-width:100%; margin-inline:auto; }
   .mushaf-line.is-short { justify-content:center !important; }
   body:not(.reader-translation) .mushaf-text .mushaf-line { justify-content:center; }
+  /* Large stays large at narrow widths; wrap only full lines as needed in Scroll.
+     The same words, ayah markers and printed page groups remain in order. */
+  html[data-hadhr-zoom-reflow="true"] body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-text { width:100%; }
+  html[data-hadhr-zoom-reflow="true"] body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-line { flex-wrap:wrap; column-gap:.23em; }
+  html[data-hadhr-zoom-reflow="true"] .qv-arabic { font-size:var(--reader-size); }
   /* Pages 1 and 2 (Al-Fatiha, opening of Al-Baqarah) are set like the printed mushaf: their short
      block of verses sits in the vertical middle of a full page, with equal space above and below. */
   body:not(.reader-translation) .mushaf-page:is([data-page-num="1"],[data-page-num="2"]) {
@@ -1546,7 +1575,17 @@
   }
   body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-page:is([data-page-num="1"],[data-page-num="2"]),
   body:not(.reader-translation) .mushaf-pages.page-mode .mushaf-page.is-visible:is([data-page-num="1"],[data-page-num="2"]) { display:flex; }
-  body.reader-translation .qv-arabic { text-align:center !important; text-align-last:center !important; }
+  body.reader-translation:not(.reader-verses) .qv-arabic { text-align:center !important; text-align-last:center !important; }
+  body.reader-verses .mushaf-pages { max-width:800px!important; }
+  body.reader-verses .qv { display:block; padding:8px 2px 9px; }
+  body.reader-verses .qv-actions { justify-content:flex-start; gap:3px; }
+  body.reader-verses .qv-arabic {
+    margin:0; padding:.12em .06em .24em;
+    font-size:clamp(36px,9vw,56px); line-height:1.85;
+    text-align:right!important; text-align-last:auto!important;
+    overflow-x:visible; overflow-y:visible;
+  }
+  body.reader-verses .qv-arabic .word { max-width:100%; white-space:normal; overflow-wrap:normal; }
   #readerHeading, #readerModeBar, .page-nav.visible { margin-inline:auto; }
   @media(min-width:381px) and (max-width:899px){
     .controls .controls-row { display:grid !important; grid-template-columns:auto 26px 36px 26px 28px auto minmax(50px,1fr) auto !important;
@@ -1564,8 +1603,18 @@
   #readerJump input { width:64px; }
   .tradition-info { display:none !important; }
   body.tradition-open .tradition-info { display:block !important; }
-  body[data-view="follow"] .mushaf-page-header, .page-nav.visible ~ .mushaf-pages .mushaf-page-header { display:none; }
-  .mushaf-page-header { letter-spacing:.04em; }
+  body:not(.reader-translation) .mushaf-page-header {
+    display:flex; align-items:baseline; justify-content:space-between; gap:.35em .8em;
+    margin:0 0 .35em; padding:0 0 .25em; text-align:start;
+    font:500 12px/1.25 system-ui,sans-serif; font-size:max(12px,calc(9px / var(--sheet-scale,1))); letter-spacing:0; text-transform:none;
+    flex:0 0 auto; min-width:0;
+  }
+  .mushaf-page-context {overflow-wrap:anywhere;min-width:0;}
+  .mushaf-page-juz {white-space:nowrap;flex:none;}
+  .page-nav.visible ~ .mushaf-pages .mushaf-printed-page-number {display:none;}
+  button.mushaf-printed-page-number{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+  button.mushaf-printed-page-number:hover{text-decoration:underline}
+
   .settings-advanced { margin-top:10px; border-top:1px solid var(--border); padding-top:8px; }
   .settings-advanced > summary { cursor:pointer; color:var(--text-muted); font:600 13px system-ui,sans-serif; padding:4px 0; }
   .settings-advanced[open] > summary { color:var(--accent); margin-bottom:6px; }
@@ -1820,26 +1869,39 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
 #readerSidebar[open]{display:flex;flex-direction:column;overflow:hidden}
 #readerSidebar :is(.reader-browse-head,#readerSearch,.reader-nav-tabs){flex:none}
 #readerNavList{min-height:0;overflow:auto;overscroll-behavior:contain}
-/* A narrow browser pane should feel like a reader, not a squeezed desktop. */
+/* One compact top bar, with the reading position centered at every width. */
+:root{--reader-header:40px!important}
+#readerHeader{height:var(--reader-header)!important}
+#hadhrShellTitle{font-size:12px;font-weight:650}
+#readerHeader #readerNavToggle{font-size:12px}
+#readerHeader #chromeMoreBtn{font-size:16px}
+#readerHeader .chrome-more{top:calc(var(--reader-header) + 6px)}
+@media(max-width:899px){:root{--reader-top-inset:var(--reader-header)!important}}
+body:not(.immersive):not(.hadhr-album-open):not(.reader-translation):has(#pageNav.visible) #hadhrShellTitle{visibility:hidden}
+body:not(.immersive):not(.hadhr-album-open):not(.reader-translation) #pageNav.visible{
+  position:fixed;z-index:61;top:0;left:50%;transform:translateX(-50%);
+  height:var(--reader-header);margin:0!important;padding:0!important;gap:0!important;
+  direction:ltr;border:0;border-radius:0;background:transparent;color:var(--text-muted)
+}
+body:has(#chromeMoreBtn[aria-expanded="true"]) #pageNav.visible{visibility:hidden}
+#pageNav.visible #pagePrev,#pageNav.visible #pageNext{
+  display:grid!important;place-items:center;width:44px!important;height:44px!important;
+  border:0;color:var(--hadhr-action);border-radius:8px;font-size:0!important
+}
+#pageNav.visible svg{width:12px;height:12px;pointer-events:none}
+#pageNav #pageLabel{
+  height:40px!important;min-width:0;max-width:112px;padding-inline:2px;
+  direction:ltr;letter-spacing:0;text-transform:none;
+  font:550 10px/1.15 system-ui,sans-serif!important
+}
+#pageNav #pageLabel:hover:not(:disabled){background:transparent;color:var(--hadhr-action);text-decoration:underline;text-underline-offset:2px}
+body.xp-paging:has(#pageNav.visible) .page-float{display:none}
+@media(max-width:300px){
+  #pageNav.visible #pagePrev,#pageNav.visible #pageNext{width:36px!important}
+  #pageNav #pageLabel{font-size:9px!important}
+}
+/* Keep the existing narrow-screen player geometry. */
 @media(max-width:760px){
-  body:not(.immersive):not(.hadhr-album-open):not(.reader-translation):has(#pageNav.visible) #hadhrShellTitle{visibility:hidden}
-  body:not(.immersive):not(.hadhr-album-open):not(.reader-translation) #pageNav.visible{
-    position:fixed;z-index:61;top:0;left:50%;transform:translateX(-50%);
-    height:48px;margin:0!important;padding:0!important;gap:0!important;
-    direction:ltr;border:0;border-radius:0;background:transparent;color:var(--text)
-  }
-  body:has(#chromeMoreBtn[aria-expanded="true"]) #pageNav.visible{visibility:hidden}
-  #pageNav.visible #pagePrev,#pageNav.visible #pageNext{
-    display:grid!important;place-items:center;width:44px!important;height:44px!important;
-    border:0;color:var(--hadhr-action);border-radius:9px;font-size:0!important
-  }
-  #pageNav.visible svg{width:16px;height:16px;pointer-events:none}
-  #pageNav #pageLabel{
-    height:44px!important;min-width:0;max-width:112px;padding-inline:2px;
-    direction:ltr;letter-spacing:0;text-transform:none;
-    font:600 12px/1.2 system-ui,sans-serif!important
-  }
-  body.xp-paging:has(#pageNav.visible) .page-float{display:none}
   .controls{
     left:0!important;right:0;bottom:0;transform:none!important;width:auto!important;
     background:var(--bg);border-width:1px 0 0;border-radius:0;
@@ -1854,16 +1916,32 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   border-width:1px 0 0;border-radius:0;background:var(--bg);box-shadow:none;
   backdrop-filter:none;padding:7px clamp(12px,3vw,32px) calc(7px + env(safe-area-inset-bottom,0px))!important}
 .controls .controls-row[data-dock]{
-  max-width:1040px;grid-template-columns:minmax(142px,1fr) minmax(150px,2.65fr) minmax(142px,1fr)!important;
-  grid-template-areas:"transport now actions"!important;gap:clamp(8px,2vw,24px)!important;
+  max-width:1040px;grid-template-columns:minmax(142px,1fr) minmax(150px,2.65fr) minmax(142px,1fr) 44px!important;
+  grid-template-areas:"transport now actions close"!important;gap:clamp(8px,2vw,24px)!important;
 }
 .hadhr-transport,.hadhr-actions{display:flex;align-items:center;min-width:0;gap:2px}
 .hadhr-transport{grid-area:transport;justify-self:start}
+.controls #hadhrCloseRecitation{grid-area:close;justify-self:end;flex:0 0 44px;width:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;color:var(--text-muted);font:400 23px/1 system-ui,sans-serif;cursor:pointer}
+.controls #hadhrCloseRecitation:focus-visible,#controlsReveal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.hadhr-player-closed .controls{display:none!important}
+#controlsReveal:not(.show){display:none}
+#controlsReveal.show{display:inline-flex!important;align-items:center;justify-content:center;width:auto;min-width:75px;min-height:44px;padding:0 14px;font:600 13px system-ui,sans-serif}
+@media(max-width:360px){.controls .hadhr-transport :is(#skipBack10,#skipForward10){width:34px!important;min-width:34px!important}}
 .hadhr-actions{grid-area:actions;justify-self:end}
 .hadhr-now{grid-area:now;min-width:0;display:grid;gap:1px}
+
+body:not(.reader-translation) .mushaf-pages.page-mode{align-items:center}
+.mushaf-pages.half-mode .mushaf-page.is-visible .mushaf-line[data-half-hidden="true"]{display:none!important}
+body:not(.reader-translation) .mushaf-pages.spread-mode{display:flex;flex-direction:row;direction:rtl;gap:16px;justify-content:center;align-items:flex-start}
+body:not(.reader-translation) .mushaf-pages.page-mode .mushaf-page.is-visible{box-sizing:border-box;width:var(--sheet-width,100%);flex:none;zoom:var(--sheet-scale,1)}
+body:not(.reader-translation) .mushaf-pages.spread-mode .mushaf-page.is-visible{width:var(--sheet-width,calc((100% - 16px)/2));margin-inline:0}
 #recordingIdentity{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-width:0;line-height:1.2;color:var(--text)}
-#recordingName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:700}
-#recordingJuz{font-size:11px;color:var(--text-muted)}
+#recordingName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:650}
+.hadhr-recording-context{display:flex;gap:6px;min-width:0;max-width:100%;align-items:center}
+.hadhr-recording-context:not(:has(bdi:not([hidden]))){display:none}
+#recordingJuz,#recordingSurah{font-size:11px;color:var(--text-muted);white-space:nowrap}
+#recordingSurah{overflow:hidden;text-overflow:ellipsis}
+#recordingJuz:not([hidden]):has(+ #recordingSurah:not([hidden])){border-inline-end:1px solid var(--border);padding-inline-end:6px}
 .hadhr-timeline{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:7px}
 .controls .time{font-family:inherit;font-size:11px;font-weight:500;line-height:1;letter-spacing:.005em;font-variant-numeric:tabular-nums}
 .controls .hadhr-timeline :is(#curTime,#totTime,#seek){grid-area:auto!important}
@@ -1880,21 +1958,21 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
 .controls #xpMenuBtn{width:36px!important}
 .controls #xpMenuBtn::after{width:15px;height:15px;clip-path:none;background:radial-gradient(circle at 2px 50%,currentColor 1.65px,transparent 2px),radial-gradient(circle at 7.5px 50%,currentColor 1.65px,transparent 2px),radial-gradient(circle at 13px 50%,currentColor 1.65px,transparent 2px)}
 .controls #seek{--hadhr-progress:0%;--seek-rest:color-mix(in srgb,var(--text) 18%,var(--bg));appearance:none;height:24px!important;border:0;background:transparent;cursor:pointer;padding:0}
-.controls #seek::-webkit-slider-runnable-track{height:3px;border:0;border-radius:3px;background:linear-gradient(90deg,var(--text) var(--hadhr-progress),var(--seek-rest) var(--hadhr-progress))}
-.controls #seek::-webkit-slider-thumb{appearance:none;width:9px;height:9px;border:0;margin-top:-3px;border-radius:50%;background:var(--text)}
+.controls #seek::-webkit-slider-runnable-track{height:3px;border:0;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--hadhr-progress),var(--seek-rest) var(--hadhr-progress))}
+.controls #seek::-webkit-slider-thumb{appearance:none;width:9px;height:9px;border:0;margin-top:-3px;border-radius:50%;background:var(--accent)}
 .controls #seek::-moz-range-track{height:3px;border:0;border-radius:3px;background:var(--seek-rest)}
-.controls #seek::-moz-range-progress{height:3px;background:var(--text)}
-.controls #seek::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:var(--text)}
+.controls #seek::-moz-range-progress{height:3px;background:var(--accent)}
+.controls #seek::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:var(--accent)}
 .hadhr-ayah-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-block:5px 7px;border-bottom:1px solid var(--border)}
 .hadhr-ayah-actions button{grid-area:auto!important;min-height:40px;color:var(--text);background:var(--surface-2);border:0;border-radius:8px;font:600 13px system-ui,sans-serif;cursor:pointer}
 #recordingCredits p{margin:7px 0;color:var(--text-muted);font-size:13px}
 #recordingCredits a{color:var(--hadhr-action)}
-@media(max-width:520px){
+@media(max-width:640px){
   .controls{padding:4px 10px calc(4px + env(safe-area-inset-bottom,0px))!important}
-  .controls .controls-row[data-dock]{max-width:420px;grid-template-columns:1fr 1fr!important;grid-template-areas:"now now" "transport actions"!important;gap:0!important}
+  .controls .controls-row[data-dock]{max-width:420px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px!important;grid-template-areas:"now now close" "transport actions actions"!important;gap:0!important}
   .hadhr-now{min-height:35px}
   #recordingIdentity{flex-direction:row;gap:6px}
-  #recordingJuz:not([hidden]){border-inline-end:1px solid var(--border);padding-inline-end:6px}
+  #recordingName{min-width:0;flex-shrink:2}
   .hadhr-timeline{gap:6px}
   .hadhr-actions,.hadhr-transport{gap:0}
   .controls #playerSpeedBtn{width:36px}
@@ -1904,19 +1982,91 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e7c86">
 <link rel="apple-touch-icon" href="icon-192.png">
+<style id="hadhr-l2q-styles">
+#hadhrL2qDialog{width:min(430px,calc(100vw - 28px));max-height:calc(100dvh - 28px);margin:auto;padding:18px;overflow:auto;box-sizing:border-box;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);font:inherit;text-align:start}
+#hadhrL2qDialog::backdrop{background:#0006}
+#hadhrL2qDialog .l2q-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hadhrL2qDialog h2{font-size:1.12rem;margin:0}
+#hadhrL2qDialog .l2q-note,#hadhrL2qStatus,#hadhrL2qCoverage{font-size:.84rem;color:var(--text-muted);margin:8px 0}
+#hadhrL2qDialog label{display:grid;gap:3px;margin:10px 0;font-size:.87rem}
+#hadhrL2qDialog :is(select,button){font:inherit;color:inherit;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:7px;min-height:40px}
+#hadhrL2qDialog select{width:100%;text-overflow:ellipsis}
+#hadhrL2qDialog button{cursor:pointer}
+#hadhrL2qDialog button:disabled{opacity:.55;cursor:default}
+#hadhrL2qDockSource{border:0;background:transparent;color:var(--text-muted);font:inherit;font-size:12px;min-height:44px;padding:0 7px;cursor:pointer}
+body.hadhr-l2q-active:not(.hadhr-l2q-timed) #juzFollowToggle{display:none!important}
+#hadhrL2qLocal[hidden],#hadhrL2qDockSource[hidden]{display:none!important}
+body.hadhr-l2q-active #xpMenu :is(h3:has(+ [data-k="repeat"]),h3:has(+ .xp-range),[data-k="repeat"],.xp-range,.hadhr-ayah-actions){display:none!important}
+#hadhrL2qDialog a{color:inherit;text-underline-offset:3px}
+</style>
+<style id="hadhr-zoom-style">
+#hadhrZoom{display:inline-flex;align-items:center;flex:none;gap:2px;border:1px solid var(--border);border-radius:8px;padding:2px;background:var(--surface);direction:ltr}
+#hadhrZoom button{border:0;background:transparent;color:var(--text);border-radius:5px;min-width:28px;height:29px;padding:0 5px;font:600 12px system-ui,sans-serif;cursor:pointer}
+#hadhrZoom button:hover{background:var(--surface-2)}
+#hadhrZoom button:disabled{opacity:.4;cursor:default}
+#hadhrZoom button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#hadhrZoomReset{font-variant-numeric:tabular-nums;min-width:42px!important}
+html[data-hadhr-zoom-reflow="true"] body.reader-verses .qv-arabic{font-size:var(--reader-size)!important}
+@media(max-width:480px){#hadhrZoom{gap:0;padding:1px}#hadhrZoom button{min-width:24px;padding:0 3px;height:27px;font-size:11px}#hadhrZoomReset{min-width:34px!important}#readerHeader{gap:5px!important;padding-inline:6px!important}#readerHeader .chrome-primary{gap:3px!important}#hadhrShellTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* Reflow the entire printed page into one continuous stream of intact words.
+   Preserve canonical DOM word IDs and explicit basmalah/page separators. */
+html[data-hadhr-zoom-reflow="true"] body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-text {
+  display:block; direction:rtl; width:100%;
+  text-align:justify; text-align-last:right; text-justify:inter-word;
+  white-space:normal; word-spacing:.10em;
+  line-height:max(var(--reader-leading),1.85);
+}
+html[data-hadhr-zoom-reflow="true"] body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-text>.mushaf-line:not(:has(>.bismillah)) {
+  display:contents;
+}
+html[data-hadhr-zoom-reflow="true"] body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-text>.mushaf-line:has(>.bismillah) {
+  display:block; width:100%; padding-block:.18em; text-align:center; text-align-last:center;
+}
+html[data-hadhr-zoom-reflow="true"] body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-text .word {
+  display:inline-block; white-space:nowrap; vertical-align:baseline; word-spacing:0;
+}
+html[data-hadhr-zoom-reflow="true"] body:not(.reader-translation) .mushaf-pages:not(.page-mode) .mushaf-text.is-nastaleeq {line-height:max(var(--reader-leading),2.1);}
+ .mushaf-text .word.hadhr-safe-quran-mark {font-family:'Scheherazade New','Amiri Quran','Noto Naskh Arabic',serif!important;}
+html[data-hadhr-zoom-reflow="true"] body:not(.reader-translation) .mushaf-pages:not(.page-mode) .hadhr-ayah-tail {
+  display:inline-flex;gap:.13em;align-items:baseline;vertical-align:baseline;white-space:nowrap;direction:rtl;
+}
+</style>
+<style id="hadhr-dark-reader-uniform">:root[data-theme="dark"] body:not(.reader-translation) .mushaf-page{background:var(--bg);color:var(--text)} :root[data-theme="dark"]{color-scheme:dark}</style>
 </head>
 <body>
+<main id="hadhrInvalidPage" lang="en" dir="ltr" aria-labelledby="hadhrInvalidTitle">
+  <h1 id="hadhrInvalidTitle">Page not found</h1>
+  <p>This Mushaf has pages 1 through 604. Check the page number in your link.</p>
+  <nav aria-label="Go to a Mushaf page">
+    <a href="/p1">Open page 1</a>
+    <a href="/p604">Open page 604</a>
+  </nav>
+</main>
+
 
 <div id="readerHeader">
 <button type="button" class="reader-nav-toggle" id="readerNavToggle" aria-controls="readerSidebar" aria-haspopup="dialog" aria-expanded="false">Browse</button>
-<span id="hadhrShellTitle">Mushaf</span>
+<span id="hadhrShellTitle" dir="ltr"></span>
 <div class="surah-picker">
   <div class="chrome-primary">
+    <div id="hadhrZoom" role="group" aria-label="Reading zoom" dir="ltr"><button type="button" id="hadhrZoomOut" aria-label="Zoom out" title="Zoom out">A−</button><button type="button" id="hadhrZoomReset" aria-label="Reset reading zoom" title="Reset zoom">100%</button><button type="button" id="hadhrZoomIn" aria-label="Zoom in" title="Zoom in">A+</button></div>
     <button type="button" class="chrome-icon-btn chrome-more-btn" id="chromeMoreBtn" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="chromeMore"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h7m4 0h5M4 12h3m4 0h9M4 17h11m4 0h1M11 5v4m-4 1v4m8 1v4"/></svg></button>
     <button type="button" class="chrome-icon-btn theme-toggle" id="themeToggle" title="Toggle light/dark" aria-label="Toggle light/dark theme">&#9789;</button>
   </div>
-  <div class="chrome-more" id="chromeMore" hidden><h2 class="reader-settings-heading">Reading settings</h2><details id="readerStudyTools" class="settings-advanced"><summary>Study tools</summary></details>
+  <div class="chrome-more" id="chromeMore" lang="en" hidden><h2 class="reader-settings-heading">Reading settings</h2>
     <div class="chrome-more-row">
+      <label for="hadhrTextSize">Text size</label>
+      <select id="hadhrTextSize">
+        <option value="small">Small</option>
+        <option value="medium" selected>Medium</option>
+        <option value="large">Large (125%)</option>
+        <option value="xlarge">Extra large (150%)</option>
+        <option value="xxlarge">Very large (175%)</option>
+        <option value="maximum">Maximum (200%)</option>
+      </select>
+    </div>
+    <details id="readerStudyTools" class="settings-advanced"><summary>Study tools</summary></details>
+    <div class="chrome-more-row" hidden style="display:none">
       <label for="reciterSelect">Recording</label>
       <select id="reciterSelect"></select>
     </div>
@@ -1945,6 +2095,8 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
     </div>
   </div>
     </details>
+    <button type="button" id="openHadhrL2q" class="settings-action" aria-haspopup="dialog">Change reciter</button>
+    <button type="button" id="openHadhrEarlyMushafs" class="settings-action" aria-haspopup="dialog" aria-controls="hadhrEarlyMushafs">Early Mushafs</button>
     <button type="button" id="xpImmersiveBtn" class="settings-action">Full-screen reading</button>
     <details class="settings-advanced"><summary>Advanced</summary>
     <div class="chrome-more-row">
@@ -2005,23 +2157,11 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
         <span>Typography</span>
         <button type="button" id="typeReset">Reset</button>
       </div>
-      <label class="type-control" for="textSizeRange">
-        <span>Size</span>
-        <input id="textSizeRange" type="range" min="18" max="72" step="1" value="32" aria-label="Quran text size">
-        <span class="number-unit"><input id="textSizeNumber" type="number" min="12" max="120" step="1" value="32" inputmode="numeric" aria-label="Exact Quran text size"><small>px</small></span>
-      </label>
       <label class="type-control" for="lineHeightRange">
         <span>Spacing</span>
         <input id="lineHeightRange" type="range" min="1.1" max="2.1" step="0.02" value="1.42" aria-label="Quran line spacing">
         <strong id="lineHeightValue">1.42</strong>
       </label>
-    </div>
-    <div class="chrome-more-row">
-      <label for="pageViewSelect">Pages</label>
-      <select id="pageViewSelect" title="Browse one mushaf page at a time, or scroll the whole reading">
-        <option value="page">Browse page by page</option>
-        <option value="scroll">Scroll all pages</option>
-      </select>
     </div>
     <div class="chrome-more-row">
       <label for="followScrollSelect">Follow</label>
@@ -2083,7 +2223,7 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
 <div class="tradition-info" id="traditionInfo"></div>
 <details class="about-wrap">
   <summary>About sources</summary>
-  <div class="subtitle">data from <a href="https://huggingface.co/datasets/hetchyy/quranic-universal-ayahs" target="_blank">Qur'anic Universal Audio</a> (36 reciters) &middot; text &amp; word morphology from <a href="https://github.com/dfordev1/usxv2" target="_blank">QUSX</a> &middot; Mushaf glyphs &amp; tajweed colors from <a href="https://qul.tarteel.ai" target="_blank">Tarteel QUL</a></div>
+  <div class="subtitle">Timed recordings: <a href="https://archive.org/details/QuranicRecitationAlHadr" target="_blank" rel="noopener">Al-Hadr</a> and <a href="https://archive.org/details/para-07" target="_blank" rel="noopener">Para</a> &middot; More audio: <a href="https://listen2quran.app/api/" target="_blank" rel="noopener">Listen2Quran</a> &middot; text &amp; word morphology from <a href="https://github.com/dfordev1/usxv2" target="_blank">QUSX</a> &middot; Mushaf glyphs &amp; tajweed colors from <a href="https://qul.tarteel.ai" target="_blank">Tarteel QUL</a></div>
 </details>
 
 <div class="verses" id="verses"></div>
@@ -2100,7 +2240,7 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
   <div class="wi-body" id="wiBody"></div>
 </div>
 
-<div class="controls" role="region" aria-label="Quran audio player">
+<div class="controls" role="region" lang="en" aria-label="Quran audio player">
   <div class="scrubber" id="scrubber"></div>
   <div class="browse-bar" id="browseBar">
     <button class="browse-step" id="browsePrev">&#8592;</button>
@@ -2115,7 +2255,7 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
       <button type="button" class="hadhr-skip" id="skipForward10" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h3V8m-.7 2.5A9 9 0 1 0 21 16"/></g><text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="8" font-weight="700">10</text></svg></button>
     </div>
     <div class="hadhr-now">
-      <div id="recordingIdentity"><bdi id="recordingName"></bdi><bdi id="recordingJuz" lang="ar" dir="rtl" hidden></bdi></div>
+      <div id="recordingIdentity"><bdi id="recordingName"></bdi><span class="hadhr-recording-context"><bdi id="recordingJuz" lang="ar" dir="rtl" hidden></bdi><bdi id="recordingSurah" aria-live="polite" hidden></bdi></span></div>
       <div class="hadhr-timeline">
         <span class="time" id="curTime">0:00</span>
         <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Playback position">
@@ -2125,7 +2265,9 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
     <div class="hadhr-actions" role="group" aria-label="Playback settings">
       <button type="button" id="playerSpeedBtn" title="Playback speed" aria-label="Playback speed" aria-controls="xpMenu">1×</button>
       <button type="button" id="juzFollowToggle" aria-pressed="false">Follow</button>
+      <button type="button" id="hadhrL2qDockSource" aria-haspopup="dialog">Reciter</button>
     </div>
+    <button type="button" id="hadhrCloseRecitation" title="Close recitation" aria-label="Close recitation">&times;</button>
     <div class="info-bar">
       <div class="info-avatar" id="infoAvatar">AS</div>
       <div class="info-text">
@@ -2150,17 +2292,39 @@ body.xp-paging .page-float{box-shadow:none;background:var(--bg);color:var(--text
     <button id="tajweedToggle" class="tajweed-btn" disabled>Tajweed</button>
   </div>
 </div>
-<button type="button" id="controlsReveal" class="controls-reveal" aria-label="Show playback controls">&#9650;</button>
+<button type="button" id="controlsReveal" class="controls-reveal" aria-label="Show playback controls">Player</button>
 
-<div class="credit">Open timings &amp; audio · <a href="https://github.com/Wider-Community/quranic-universal-audio" target="_blank">QUA</a> · <a href="https://github.com/dfordev1/usxv2" target="_blank">QUSX</a> · Hafs &#39;an &#39;Asim</div>
+<div class="credit"><a href="https://listen2quran.app/api/" target="_blank" rel="noopener">Listen2Quran</a> · <a href="https://github.com/dfordev1/usxv2" target="_blank" rel="noopener">QUSX</a> · Hafs &#39;an &#39;Asim</div>
 
 <audio id="player" preload="metadata"></audio>
 
 <script>
 const MADANI_PAGE_INDEX = [[1,1,1],[1,2,1],[1,2,6],[1,2,17],[1,2,25],[1,2,30],[1,2,38],[1,2,49],[1,2,58],[1,2,62],[1,2,70],[1,2,77],[1,2,84],[1,2,89],[1,2,94],[1,2,102],[1,2,106],[1,2,113],[1,2,120],[1,2,127],[1,2,135],[2,2,142],[2,2,146],[2,2,154],[2,2,164],[2,2,170],[2,2,177],[2,2,182],[2,2,187],[2,2,191],[2,2,197],[2,2,203],[2,2,211],[2,2,216],[2,2,220],[2,2,225],[2,2,231],[2,2,234],[2,2,238],[2,2,246],[2,2,249],[3,2,253],[3,2,257],[3,2,260],[3,2,265],[3,2,270],[3,2,275],[3,2,282],[3,2,283],[3,3,1],[3,3,10],[3,3,16],[3,3,23],[3,3,30],[3,3,38],[3,3,46],[3,3,53],[3,3,62],[3,3,71],[3,3,78],[3,3,84],[3,3,92,4],[4,3,101],[4,3,109],[4,3,116],[4,3,122],[4,3,133],[4,3,141],[4,3,149],[4,3,154],[4,3,158],[4,3,166],[4,3,174],[4,3,181],[4,3,187],[4,3,195],[4,4,1],[4,4,7],[4,4,12],[4,4,15],[4,4,20],[5,4,24],[5,4,27],[5,4,34],[5,4,38],[5,4,45],[5,4,52],[5,4,60],[5,4,66],[5,4,75],[5,4,80],[5,4,87],[5,4,92],[5,4,95],[5,4,102],[5,4,106],[5,4,114],[5,4,122],[5,4,128],[5,4,135],[5,4,141],[6,4,148],[6,4,155],[6,4,163],[6,4,171],[6,4,176],[6,5,3],[6,5,6],[6,5,10],[6,5,14],[6,5,18],[6,5,24],[6,5,32],[6,5,37],[6,5,42],[6,5,46],[6,5,51],[6,5,58],[6,5,65],[6,5,71],[6,5,78,7],[7,5,84],[7,5,91],[7,5,96],[7,5,104],[7,5,109],[7,5,114],[7,6,1],[7,6,9],[7,6,19],[7,6,28],[7,6,36],[7,6,45],[7,6,53],[7,6,60],[7,6,69],[7,6,74],[7,6,82],[7,6,91],[7,6,95],[7,6,102],[8,6,111],[8,6,119],[8,6,125],[8,6,131],[8,6,138],[8,6,143],[8,6,147],[8,6,152],[8,6,158],[8,7,1],[8,7,12],[8,7,23],[8,7,31],[8,7,38],[8,7,44],[8,7,52],[8,7,58],[8,7,68],[8,7,74],[8,7,82],[9,7,88],[9,7,96],[9,7,105],[9,7,121],[9,7,131],[9,7,138],[9,7,144],[9,7,150],[9,7,156],[9,7,160],[9,7,164],[9,7,171],[9,7,179],[9,7,188],[9,7,196],[9,8,1],[9,8,9],[9,8,17],[9,8,26],[9,8,34],[10,8,41],[10,8,46],[10,8,53],[10,8,62],[10,8,70],[10,9,1],[10,9,7],[10,9,14],[10,9,21],[10,9,27],[10,9,32],[10,9,37],[10,9,41],[10,9,48],[10,9,55],[10,9,62],[10,9,69],[10,9,73],[10,9,80],[10,9,87,11],[11,9,94],[11,9,100],[11,9,107],[11,9,112],[11,9,118],[11,9,123],[11,10,1],[11,10,7],[11,10,15],[11,10,21],[11,10,26],[11,10,34],[11,10,43],[11,10,54],[11,10,62],[11,10,71],[11,10,79],[11,10,89],[11,10,98],[11,10,107],[12,11,6],[12,11,13],[12,11,20],[12,11,29],[12,11,38],[12,11,46],[12,11,54],[12,11,63],[12,11,72],[12,11,82],[12,11,89],[12,11,98],[12,11,109],[12,11,118],[12,12,5],[12,12,15],[12,12,23],[12,12,31],[12,12,38],[12,12,44],[13,12,53],[13,12,64],[13,12,70],[13,12,79],[13,12,87],[13,12,96],[13,12,104],[13,13,1],[13,13,6],[13,13,14],[13,13,19],[13,13,29],[13,13,35],[13,13,43],[13,14,6],[13,14,11],[13,14,19],[13,14,25],[13,14,34],[13,14,43],[14,15,1],[14,15,16],[14,15,32],[14,15,52],[14,15,71],[14,15,91],[14,16,7],[14,16,15],[14,16,27],[14,16,35],[14,16,43],[14,16,55],[14,16,65],[14,16,73],[14,16,80],[14,16,88],[14,16,94],[14,16,103],[14,16,111],[14,16,119],[15,17,1],[15,17,8],[15,17,18],[15,17,28],[15,17,39],[15,17,50],[15,17,59],[15,17,67],[15,17,76],[15,17,87],[15,17,97],[15,17,105],[15,18,5],[15,18,16],[15,18,21],[15,18,28],[15,18,35],[15,18,46],[15,18,54],[15,18,62],[16,18,75],[16,18,84],[16,18,98],[16,19,1],[16,19,12],[16,19,26],[16,19,39],[16,19,52],[16,19,65],[16,19,77],[16,19,96],[16,20,13],[16,20,38],[16,20,52],[16,20,65],[16,20,77],[16,20,88],[16,20,99],[16,20,114],[16,20,126],[17,21,1],[17,21,11],[17,21,25],[17,21,36],[17,21,45],[17,21,58],[17,21,73],[17,21,82],[17,21,91],[17,21,102],[17,22,1],[17,22,6],[17,22,16],[17,22,24],[17,22,31],[17,22,39],[17,22,47],[17,22,56],[17,22,65],[17,22,73],[18,23,1],[18,23,18],[18,23,28],[18,23,43],[18,23,60],[18,23,75],[18,23,90],[18,23,105],[18,24,1],[18,24,11],[18,24,21],[18,24,28],[18,24,32],[18,24,37],[18,24,44],[18,24,54],[18,24,59],[18,24,62],[18,25,3],[18,25,12],[19,25,21],[19,25,33],[19,25,44],[19,25,56],[19,25,68],[19,26,1],[19,26,20],[19,26,40],[19,26,61],[19,26,84],[19,26,112],[19,26,137],[19,26,160],[19,26,184],[19,26,207],[19,27,1],[19,27,14],[19,27,23],[19,27,36],[19,27,45],[20,27,56],[20,27,64],[20,27,77],[20,27,89],[20,28,6],[20,28,14],[20,28,22],[20,28,29],[20,28,36],[20,28,44],[20,28,51],[20,28,60],[20,28,71],[20,28,78],[20,28,85],[20,29,7],[20,29,15],[20,29,24],[20,29,31],[20,29,39],[21,29,46],[21,29,53],[21,29,64],[21,30,6],[21,30,16],[21,30,25],[21,30,33],[21,30,42],[21,30,51],[21,31,1],[21,31,12],[21,31,20],[21,31,29],[21,32,1],[21,32,12],[21,32,21],[21,33,1],[21,33,7],[21,33,16],[21,33,23],[22,33,31],[22,33,36],[22,33,44],[22,33,51],[22,33,55],[22,33,63],[22,34,1],[22,34,8],[22,34,15],[22,34,23],[22,34,32],[22,34,40],[22,34,49],[22,35,4],[22,35,12],[22,35,19],[22,35,31],[22,35,39],[22,35,45],[22,36,13],[23,36,28],[23,36,41],[23,36,55],[23,36,71],[23,37,1],[23,37,25],[23,37,52],[23,37,77],[23,37,103],[23,37,127],[23,37,154],[23,38,1],[23,38,17],[23,38,27],[23,38,43],[23,38,62],[23,38,84],[23,39,6],[23,39,11],[23,39,22],[24,39,32],[24,39,41],[24,39,48],[24,39,57],[24,39,68],[24,39,75],[24,40,8],[24,40,17],[24,40,26],[24,40,34],[24,40,41],[24,40,50],[24,40,59],[24,40,67],[24,40,78],[24,41,1],[24,41,12],[24,41,21],[24,41,30],[24,41,39],[25,41,47],[25,42,1],[25,42,11],[25,42,16],[25,42,23],[25,42,32],[25,42,45],[25,42,52],[25,43,11],[25,43,23],[25,43,34],[25,43,48],[25,43,61],[25,43,74],[25,44,1],[25,44,19],[25,44,40],[25,45,1],[25,45,14],[25,45,23],[25,45,33,26],[26,46,6],[26,46,15],[26,46,21],[26,46,29],[26,47,1],[26,47,12],[26,47,20],[26,47,30],[26,48,1],[26,48,10],[26,48,16],[26,48,24],[26,48,29],[26,49,5],[26,49,12],[26,50,1],[26,50,16],[26,50,36],[26,51,7],[27,51,31],[27,51,52],[27,52,15],[27,52,32],[27,53,1],[27,53,27],[27,53,45],[27,54,7],[27,54,28],[27,54,50],[27,55,19],[27,55,42],[27,55,70],[27,56,17],[27,56,51],[27,56,77],[27,57,4],[27,57,12],[27,57,19],[27,57,25],[28,58,1],[28,58,7],[28,58,12],[28,58,22],[28,59,4],[28,59,10],[28,59,17],[28,60,1],[28,60,6],[28,60,12],[28,61,6],[28,62,1],[28,62,9],[28,63,5],[28,64,1],[28,64,10],[28,65,1],[28,65,6],[28,66,1],[28,66,8],[29,67,1],[29,67,13],[29,67,27],[29,68,17],[29,68,43],[29,69,9],[29,69,36],[29,70,11],[29,70,41],[29,71,11],[29,72,1],[29,72,14],[29,73,1],[29,73,20],[29,74,19],[29,74,48],[29,75,20],[29,76,6],[29,76,26],[29,77,20],[30,78,1],[30,78,31],[30,79,17],[30,80,1],[30,80,41],[30,82,1],[30,83,5],[30,83,34],[30,84,25],[30,86,1],[30,87,11],[30,88,23],[30,89,23],[30,90,19],[30,92,10],[30,94,3],[30,96,13],[30,98,6],[30,100,6],[30,103,1],[30,106,1],[30,109,1],[30,112,1]];
 const MADANI_JUZ_INDEX = [[[1,1,7],[2,1,141]],[[2,142,252]],[[2,253,286],[3,1,92]],[[3,93,200],[4,1,23]],[[4,24,147]],[[4,148,176],[5,1,81]],[[5,82,120],[6,1,110]],[[6,111,165],[7,1,87]],[[7,88,206],[8,1,40]],[[8,41,75],[9,1,92]],[[9,93,129],[10,1,109],[11,1,5]],[[11,6,123],[12,1,52]],[[12,53,111],[13,1,43],[14,1,52]],[[15,1,99],[16,1,128]],[[17,1,111],[18,1,74]],[[18,75,110],[19,1,98],[20,1,135]],[[21,1,112],[22,1,78]],[[23,1,118],[24,1,64],[25,1,20]],[[25,21,77],[26,1,227],[27,1,55]],[[27,56,93],[28,1,88],[29,1,45]],[[29,46,69],[30,1,60],[31,1,34],[32,1,30],[33,1,30]],[[33,31,73],[34,1,54],[35,1,45],[36,1,27]],[[36,28,83],[37,1,182],[38,1,88],[39,1,31]],[[39,32,75],[40,1,85],[41,1,46]],[[41,47,54],[42,1,53],[43,1,89],[44,1,59],[45,1,37]],[[46,1,35],[47,1,38],[48,1,29],[49,1,18],[50,1,45],[51,1,30]],[[51,31,60],[52,1,49],[53,1,62],[54,1,55],[55,1,78],[56,1,96],[57,1,29]],[[58,1,22],[59,1,24],[60,1,13],[61,1,14],[62,1,11],[63,1,11],[64,1,18],[65,1,12],[66,1,12]],[[67,1,30],[68,1,52],[69,1,52],[70,1,44],[71,1,28],[72,1,28],[73,1,20],[74,1,56],[75,1,40],[76,1,31],[77,1,50]],[[78,1,40],[79,1,46],[80,1,42],[81,1,29],[82,1,19],[83,1,36],[84,1,25],[85,1,22],[86,1,17],[87,1,19],[88,1,26],[89,1,30],[90,1,20],[91,1,15],[92,1,21],[93,1,11],[94,1,8],[95,1,8],[96,1,19],[97,1,5],[98,1,8],[99,1,8],[100,1,11],[101,1,11],[102,1,8],[103,1,3],[104,1,9],[105,1,5],[106,1,4],[107,1,7],[108,1,3],[109,1,6],[110,1,3],[111,1,5],[112,1,4],[113,1,5],[114,1,6]]];
-function currentMadaniPageRoute(){ const m=location.pathname.match(/^\/p([1-9]\d{0,2})\/?$/i); return m && +m[1]<=MADANI_PAGE_INDEX.length ? +m[1] : 0; }
+function currentMadaniPageRoute(){ const m=location.pathname.match(/^\/(?:p|page\/|juz\/\d+\/page\/)([1-9]\d{0,2})\/?$/i); return m && +m[1]<=MADANI_PAGE_INDEX.length ? +m[1] : 0; }
 const pageRouteNumber = currentMadaniPageRoute();
+const hadhrShellTitle=document.getElementById('hadhrShellTitle');
+if(pageRouteNumber)hadhrShellTitle.textContent='Page '+pageRouteNumber;
+const initialJuzRoute = +(location.pathname.match(/^\/juz\/([1-9]\d?)(?:\/page\/\d+)?\/?$/i)?.[1]||0);
+function setHadhrPath(path){
+  const url=new URL(location.href);
+  url.pathname=path;url.hash='';
+  if(url.href!==location.href)history.replaceState(history.state,'',url);
+}
+function juzPagePath(j,n){return '/juz/'+j+'/page/'+n;}
+const HADHR_LAST_STREAM='hadhr-last-listen2quran-v1';
+const HADHR_STREAM_POSITIONS='hadhr-listen2quran-positions-v1';
+const hadhrRouteKey=()=>location.pathname+location.search+location.hash;
+const hadhrInitialRoute=hadhrRouteKey();
+const hadhrReload=performance.getEntriesByType('navigation')[0]?.type==='reload';
+function hadhrSavedExternal(){
+  try{
+    const x=JSON.parse(localStorage.getItem(HADHR_LAST_STREAM)||'null');
+    return x&&typeof x.slug==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x.slug)
+      &&Number.isInteger(x.number)&&x.number>=1&&x.number<=114
+      &&Number.isFinite(x.seconds)&&x.seconds>=0&&x.seconds<=86400?x:null;
+  }catch(_){return null;}
+}
 const SURAH_INDEX = [{"num": 1, "name": "Al-Fatihah", "nameArabic": "الفاتحة", "ayahCount": 7, "revelationPlace": "makkah", "bismillahPre": false}, {"num": 2, "name": "Al-Baqarah", "nameArabic": "البقرة", "ayahCount": 286, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 3, "name": "Ali 'Imran", "nameArabic": "آل عمران", "ayahCount": 200, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 4, "name": "An-Nisa", "nameArabic": "النساء", "ayahCount": 176, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 5, "name": "Al-Ma'idah", "nameArabic": "المائدة", "ayahCount": 120, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 6, "name": "Al-An'am", "nameArabic": "الأنعام", "ayahCount": 165, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 7, "name": "Al-A'raf", "nameArabic": "الأعراف", "ayahCount": 206, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 8, "name": "Al-Anfal", "nameArabic": "الأنفال", "ayahCount": 75, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 9, "name": "At-Tawbah", "nameArabic": "التوبة", "ayahCount": 129, "revelationPlace": "madinah", "bismillahPre": false}, {"num": 10, "name": "Yunus", "nameArabic": "يونس", "ayahCount": 109, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 11, "name": "Hud", "nameArabic": "هود", "ayahCount": 123, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 12, "name": "Yusuf", "nameArabic": "يوسف", "ayahCount": 111, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 13, "name": "Ar-Ra'd", "nameArabic": "الرعد", "ayahCount": 43, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 14, "name": "Ibrahim", "nameArabic": "ابراهيم", "ayahCount": 52, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 15, "name": "Al-Hijr", "nameArabic": "الحجر", "ayahCount": 99, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 16, "name": "An-Nahl", "nameArabic": "النحل", "ayahCount": 128, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 17, "name": "Al-Isra", "nameArabic": "الإسراء", "ayahCount": 111, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 18, "name": "Al-Kahf", "nameArabic": "الكهف", "ayahCount": 110, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 19, "name": "Maryam", "nameArabic": "مريم", "ayahCount": 98, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 20, "name": "Taha", "nameArabic": "طه", "ayahCount": 135, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 21, "name": "Al-Anbya", "nameArabic": "الأنبياء", "ayahCount": 112, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 22, "name": "Al-Hajj", "nameArabic": "الحج", "ayahCount": 78, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 23, "name": "Al-Mu'minun", "nameArabic": "المؤمنون", "ayahCount": 118, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 24, "name": "An-Nur", "nameArabic": "النور", "ayahCount": 64, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 25, "name": "Al-Furqan", "nameArabic": "الفرقان", "ayahCount": 77, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 26, "name": "Ash-Shu'ara", "nameArabic": "الشعراء", "ayahCount": 227, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 27, "name": "An-Naml", "nameArabic": "النمل", "ayahCount": 93, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 28, "name": "Al-Qasas", "nameArabic": "القصص", "ayahCount": 88, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 29, "name": "Al-'Ankabut", "nameArabic": "العنكبوت", "ayahCount": 69, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 30, "name": "Ar-Rum", "nameArabic": "الروم", "ayahCount": 60, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 31, "name": "Luqman", "nameArabic": "لقمان", "ayahCount": 34, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 32, "name": "As-Sajdah", "nameArabic": "السجدة", "ayahCount": 30, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 33, "name": "Al-Ahzab", "nameArabic": "الأحزاب", "ayahCount": 73, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 34, "name": "Saba", "nameArabic": "سبإ", "ayahCount": 54, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 35, "name": "Fatir", "nameArabic": "فاطر", "ayahCount": 45, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 36, "name": "Ya-Sin", "nameArabic": "يس", "ayahCount": 83, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 37, "name": "As-Saffat", "nameArabic": "الصافات", "ayahCount": 182, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 38, "name": "Sad", "nameArabic": "ص", "ayahCount": 88, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 39, "name": "Az-Zumar", "nameArabic": "الزمر", "ayahCount": 75, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 40, "name": "Ghafir", "nameArabic": "غافر", "ayahCount": 85, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 41, "name": "Fussilat", "nameArabic": "فصلت", "ayahCount": 54, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 42, "name": "Ash-Shuraa", "nameArabic": "الشورى", "ayahCount": 53, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 43, "name": "Az-Zukhruf", "nameArabic": "الزخرف", "ayahCount": 89, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 44, "name": "Ad-Dukhan", "nameArabic": "الدخان", "ayahCount": 59, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 45, "name": "Al-Jathiyah", "nameArabic": "الجاثية", "ayahCount": 37, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 46, "name": "Al-Ahqaf", "nameArabic": "الأحقاف", "ayahCount": 35, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 47, "name": "Muhammad", "nameArabic": "محمد", "ayahCount": 38, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 48, "name": "Al-Fath", "nameArabic": "الفتح", "ayahCount": 29, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 49, "name": "Al-Hujurat", "nameArabic": "الحجرات", "ayahCount": 18, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 50, "name": "Qaf", "nameArabic": "ق", "ayahCount": 45, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 51, "name": "Adh-Dhariyat", "nameArabic": "الذاريات", "ayahCount": 60, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 52, "name": "At-Tur", "nameArabic": "الطور", "ayahCount": 49, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 53, "name": "An-Najm", "nameArabic": "النجم", "ayahCount": 62, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 54, "name": "Al-Qamar", "nameArabic": "القمر", "ayahCount": 55, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 55, "name": "Ar-Rahman", "nameArabic": "الرحمن", "ayahCount": 78, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 56, "name": "Al-Waqi'ah", "nameArabic": "الواقعة", "ayahCount": 96, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 57, "name": "Al-Hadid", "nameArabic": "الحديد", "ayahCount": 29, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 58, "name": "Al-Mujadila", "nameArabic": "المجادلة", "ayahCount": 22, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 59, "name": "Al-Hashr", "nameArabic": "الحشر", "ayahCount": 24, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 60, "name": "Al-Mumtahanah", "nameArabic": "الممتحنة", "ayahCount": 13, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 61, "name": "As-Saf", "nameArabic": "الصف", "ayahCount": 14, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 62, "name": "Al-Jumu'ah", "nameArabic": "الجمعة", "ayahCount": 11, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 63, "name": "Al-Munafiqun", "nameArabic": "المنافقون", "ayahCount": 11, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 64, "name": "At-Taghabun", "nameArabic": "التغابن", "ayahCount": 18, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 65, "name": "At-Talaq", "nameArabic": "الطلاق", "ayahCount": 12, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 66, "name": "At-Tahrim", "nameArabic": "التحريم", "ayahCount": 12, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 67, "name": "Al-Mulk", "nameArabic": "الملك", "ayahCount": 30, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 68, "name": "Al-Qalam", "nameArabic": "القلم", "ayahCount": 52, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 69, "name": "Al-Haqqah", "nameArabic": "الحاقة", "ayahCount": 52, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 70, "name": "Al-Ma'arij", "nameArabic": "المعارج", "ayahCount": 44, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 71, "name": "Nuh", "nameArabic": "نوح", "ayahCount": 28, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 72, "name": "Al-Jinn", "nameArabic": "الجن", "ayahCount": 28, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 73, "name": "Al-Muzzammil", "nameArabic": "المزمل", "ayahCount": 20, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 74, "name": "Al-Muddaththir", "nameArabic": "المدثر", "ayahCount": 56, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 75, "name": "Al-Qiyamah", "nameArabic": "القيامة", "ayahCount": 40, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 76, "name": "Al-Insan", "nameArabic": "الانسان", "ayahCount": 31, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 77, "name": "Al-Mursalat", "nameArabic": "المرسلات", "ayahCount": 50, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 78, "name": "An-Naba", "nameArabic": "النبإ", "ayahCount": 40, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 79, "name": "An-Nazi'at", "nameArabic": "النازعات", "ayahCount": 46, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 80, "name": "'Abasa", "nameArabic": "عبس", "ayahCount": 42, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 81, "name": "At-Takwir", "nameArabic": "التكوير", "ayahCount": 29, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 82, "name": "Al-Infitar", "nameArabic": "الإنفطار", "ayahCount": 19, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 83, "name": "Al-Mutaffifin", "nameArabic": "المطففين", "ayahCount": 36, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 84, "name": "Al-Inshiqaq", "nameArabic": "الإنشقاق", "ayahCount": 25, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 85, "name": "Al-Buruj", "nameArabic": "البروج", "ayahCount": 22, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 86, "name": "At-Tariq", "nameArabic": "الطارق", "ayahCount": 17, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 87, "name": "Al-A'la", "nameArabic": "الأعلى", "ayahCount": 19, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 88, "name": "Al-Ghashiyah", "nameArabic": "الغاشية", "ayahCount": 26, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 89, "name": "Al-Fajr", "nameArabic": "الفجر", "ayahCount": 30, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 90, "name": "Al-Balad", "nameArabic": "البلد", "ayahCount": 20, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 91, "name": "Ash-Shams", "nameArabic": "الشمس", "ayahCount": 15, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 92, "name": "Al-Layl", "nameArabic": "الليل", "ayahCount": 21, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 93, "name": "Ad-Duhaa", "nameArabic": "الضحى", "ayahCount": 11, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 94, "name": "Ash-Sharh", "nameArabic": "الشرح", "ayahCount": 8, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 95, "name": "At-Tin", "nameArabic": "التين", "ayahCount": 8, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 96, "name": "Al-'Alaq", "nameArabic": "العلق", "ayahCount": 19, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 97, "name": "Al-Qadr", "nameArabic": "القدر", "ayahCount": 5, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 98, "name": "Al-Bayyinah", "nameArabic": "البينة", "ayahCount": 8, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 99, "name": "Az-Zalzalah", "nameArabic": "الزلزلة", "ayahCount": 8, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 100, "name": "Al-'Adiyat", "nameArabic": "العاديات", "ayahCount": 11, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 101, "name": "Al-Qari'ah", "nameArabic": "القارعة", "ayahCount": 11, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 102, "name": "At-Takathur", "nameArabic": "التكاثر", "ayahCount": 8, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 103, "name": "Al-'Asr", "nameArabic": "العصر", "ayahCount": 3, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 104, "name": "Al-Humazah", "nameArabic": "الهمزة", "ayahCount": 9, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 105, "name": "Al-Fil", "nameArabic": "الفيل", "ayahCount": 5, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 106, "name": "Quraysh", "nameArabic": "قريش", "ayahCount": 4, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 107, "name": "Al-Ma'un", "nameArabic": "الماعون", "ayahCount": 7, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 108, "name": "Al-Kawthar", "nameArabic": "الكوثر", "ayahCount": 3, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 109, "name": "Al-Kafirun", "nameArabic": "الكافرون", "ayahCount": 6, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 110, "name": "An-Nasr", "nameArabic": "النصر", "ayahCount": 3, "revelationPlace": "madinah", "bismillahPre": true}, {"num": 111, "name": "Al-Masad", "nameArabic": "المسد", "ayahCount": 5, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 112, "name": "Al-Ikhlas", "nameArabic": "الإخلاص", "ayahCount": 4, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 113, "name": "Al-Falaq", "nameArabic": "الفلق", "ayahCount": 5, "revelationPlace": "makkah", "bismillahPre": true}, {"num": 114, "name": "An-Nas", "nameArabic": "الناس", "ayahCount": 6, "revelationPlace": "makkah", "bismillahPre": true}]; // 114 entries: {num, name, nameArabic, ayahCount}, from QUSX (github.com/dfordev1/usxv2)
 
 // QPC glyph data: surah -> ayah -> string of PUA glyph chars (one per word
@@ -2209,6 +2373,20 @@ function mushafFallbackNotice(page, message) {
   }
   requestAnimationFrame(markShortMushafLines);
 }
+function mushafViewportAnchor(){
+  const y=Math.min(innerHeight*.35,250);
+  for(const p of mushafPagesEl.querySelectorAll('.mushaf-page[data-page-num]')){
+    const box=p.getBoundingClientRect();
+    if(box.top>y||box.bottom<=y)continue;
+    for(const word of p.querySelectorAll('.word[data-surah][data-ayah][data-word]')){
+      const r=word.getBoundingClientRect();
+      if(!r.height||r.bottom<=y)continue;
+      const {surah,ayah,word:index}=word.dataset;
+      return {selector:'.mushaf-page[data-page-num="'+p.dataset.pageNum+'"] .word[data-surah="'+surah+'"][data-ayah="'+ayah+'"][data-word="'+index+'"]',top:r.top};
+    }
+  }
+  return null;
+}
 function watchMushafPageFont(page) {
   if(!page?.dataset.fontPending||page.dataset.fontWaiting)return;
   page.dataset.fontWaiting='true';
@@ -2228,7 +2406,14 @@ function watchMushafPageFont(page) {
     mushafFontRepaint=requestAnimationFrame(()=>{
       mushafFontRepaint=0;
       if(!page.isConnected||readerPresentation!=='reading')return;
-      renderMushafPages(currentPageIdx);updateHighlight();
+      const anchor=pageViewMode==='scroll'?mushafViewportAnchor():null;
+      renderMushafPages(currentPageIdx);
+      if(anchor){
+        const word=mushafPagesEl.querySelector(anchor.selector);
+        const r=word?.getBoundingClientRect();
+        if(r?.height&&Math.abs(r.top-anchor.top)>2)window.scrollBy({top:r.top-anchor.top,behavior:'instant'});
+      }
+      lastScrollKey='';updateHighlight();
     });
   });
 }
@@ -2237,19 +2422,21 @@ async function ensureTajweedFont(page) {
   return ensurePageFont('v4', page);
 }
 
-const RECITERS = [["local_alhadr", "وِرْد"], ["local_para", "رِحْلَة"], ["abdul_hamid_ghraio_2025_yt", "Abdul Hamid Ghraio (2025)"], ["abdul_hamid_ghraio_2026_yt", "Abdul Hamid Ghraio (2026)"], ["abdulbasit_abdulsamad_mujawwad_tarteel", "Abdul Basit Abdul Samad (Mujawwad)"], ["abdulbasit_abdulsamad_tarteel", "Abdul Basit Abdul Samad"], ["abdullah_al_buaijan_2025_yt", "Abdullah Al-Buaijan"], ["abdullah_al_qarafi_mp3quran", "Abdullah Al-Qarafi"], ["abdulwadood_haneef_mp3quran", "Abdulwadood Haneef"], ["abdur_rashid_sufi_qdc", "Abdur-Rashid Sufi"], ["abu_bakr_al_shatri_tarteel", "Abu Bakr Al-Shatri"], ["ahmed_amer_tvquran", "Ahmed Amer"], ["ahmed_issa_al_maasaraawi_mp3quran", "Ahmed Issa Al-Maasaraawi"], ["ahmed_kaseb_way2quran", "Ahmed Kaseb"], ["ahmed_saud_mp3quran", "Ahmed Saud"], ["ahmed_shaheen_mp3quran", "Ahmed Shaheen"], ["ali_al_huthaifi_mp3quran", "Ali Al-Huthaifi"], ["ayman_swed_muallim_tvquran", "Ayman Swed (Muallim)"], ["ibrahim_al_akhdar_drive", "Ibrahim Al-Akhdar"], ["imad_zuhair_hafez_mp3quran", "Imad Zuhair Hafez"], ["islam_sobhi_mp3quran", "Islam Sobhi"], ["khalid_al_mohana_drive", "Khalid Al-Mohana"], ["khalifa_al_tunaiji_tarteel", "Khalifa Al-Tunaiji"], ["maher_al_muaiqly_qdc", "Maher Al-Muaiqly"], ["mahmoud_abdul_hakam_mp3quran", "Mahmoud Abdul Hakam"], ["mahmoud_ali_al_banna_qdc", "Mahmoud Ali Al-Banna"], ["mahmoud_khalil_al_husary_mp3quran", "Mahmoud Khalil Al-Husary"], ["mahmoud_khalil_al_husary_mujawwad_tarteel", "Mahmoud Khalil Al-Husary (Mujawwad)"], ["mishary_rashid_al_afasy_mp3quran", "Mishary Rashid Al-Afasy"], ["mohammed_alghazali_archive", "Mohammed Al-Ghazali"], ["mohammed_ayyub_drive", "Mohammed Ayyub"], ["mohammed_burhaji_yt", "Mohammed Burhaji"], ["mohammed_siddiq_al_minshawi_1967_drive", "Mohammed Siddiq Al-Minshawi (1967)"], ["mohammed_siddiq_al_minshawi_mp3quran", "Mohammed Siddiq Al-Minshawi"], ["mushafs", "Mushafs"], ["mustafa_ismail_mp3quran", "Mustafa Ismail"], ["nasser_al_qatami_mp3quran", "Nasser Al-Qatami"], ["saud_al_shuraim_mp3quran", "Saud Al-Shuraim"]]; // local packs first (ids start with "local_"); rest are QUA HF configs
-let RECITER_CONFIG = RECITERS[0][0]; // may fall back after probing the local pack
-const LOCAL_RECITER_ID = 'local_alhadr';
-// Local reciters use a small timing index and load the requested surah or juz on demand.
-// (local_alhadr = Al-Hadr, local_para = Para recitation). ?pack=<folder> still works: a listed pack id
-// selects that reciter; any other folder (a preview such as local_alhadr_m4a) stands in for Al-Hadr.
-const LOCAL_PACK_OVERRIDE = (()=>{try{const v=new URLSearchParams(location.search).get('pack');return v&&/^[a-z0-9_-]+$/i.test(v)?v:'';}catch(_){return '';}})();
-if (LOCAL_PACK_OVERRIDE && RECITERS.some(r => r[0] === LOCAL_PACK_OVERRIDE)) RECITER_CONFIG = LOCAL_PACK_OVERRIDE;
-function localPackDirFor(id) {
-  if (id === LOCAL_RECITER_ID && LOCAL_PACK_OVERRIDE && !RECITERS.some(r => r[0] === LOCAL_PACK_OVERRIDE)) return LOCAL_PACK_OVERRIDE;
-  return id;
+const RECITERS = [["local_alhadr", "وِرْد"], ["local_para", "رِحْلَة"]];
+const LOCAL_RECITER_ID='local_alhadr';
+const HADHR_RECORDINGS=new Map(RECITERS);
+function hadhrRecordingLabel(id){
+  const name=HADHR_RECORDINGS.get(id)||'';
+  return (id==='local_para'?'Para':'Al-Hadr')+(name?' · '+name:'');
 }
-let LOCAL_PACK_DIR = localPackDirFor(RECITER_CONFIG.startsWith('local_') ? RECITER_CONFIG : LOCAL_RECITER_ID);
+// Only the two verified Follow Along packs are addressable from this reader.
+const LOCAL_PACK_OVERRIDE=(()=>{
+  const value=new URLSearchParams(location.search).get('pack');
+  return HADHR_RECORDINGS.has(value)?value:'';
+})();
+let RECITER_CONFIG=LOCAL_PACK_OVERRIDE||LOCAL_RECITER_ID;
+function localPackDirFor(id){return HADHR_RECORDINGS.has(id)?id:LOCAL_RECITER_ID;}
+let LOCAL_PACK_DIR=localPackDirFor(RECITER_CONFIG);
 const LOCAL_MANIFESTS = {};      // pack dir -> normalized manifest
 const LOCAL_PACK_STATE = {};     // pack dir -> true (loaded) / false (missing)
 let LOCAL_MANIFEST = null;       // the current local reciter's manifest
@@ -2273,12 +2460,10 @@ function cancelPendingAudioSeek(){
   pendingAudioSeek=null;
 }
 
-function isLocalReciter() { return String(RECITER_CONFIG).startsWith('local_'); }
+function isLocalReciter() { return HADHR_RECORDINGS.has(RECITER_CONFIG); }
 
-function firstOnlineReciter() {
-  const hit = RECITERS.find(r => !String(r[0]).startsWith('local_'));
-  return hit ? hit[0] : RECITERS[0][0];
-}
+// Recording failures are separate from the canonical printed text.
+let readerAudioLookupIssue='';
 
 const localManifestLoads = new Map(), localFullLoads = new Map();
 const localTimingLoads = new Map();
@@ -2372,13 +2557,11 @@ function applyLocalAlhadrAvailability() {
     const dir = localPackDirFor(opt.value), state = LOCAL_PACK_STATE[dir];
     opt.hidden = false;
     opt.disabled = state === false;
-    const name=RECITERS.find(row=>row[0]===opt.value)?.[1]||opt.value;
+    const name=hadhrRecordingLabel(opt.value);
     opt.textContent=name+(state===false?' (unavailable)':'');
   }
   if (!LOCAL_ALHADR_AVAILABLE && isLocalReciter()) {
-    RECITER_CONFIG = firstOnlineReciter();
-    if (reciterSelect) reciterSelect.value = RECITER_CONFIG;
-    refreshReciterInfo();
+    // Keep the listener's choice. Missing audio must not switch the reciter.
     browseMode = 'surah';
     if (browseModeSelect) browseModeSelect.value = 'surah';
     if (surahSelect) surahSelect.style.display = '';
@@ -2386,7 +2569,7 @@ function applyLocalAlhadrAvailability() {
   }
   if (browseModeSelect) {
     const juzOpt = browseModeSelect.querySelector('option[value="juz"]');
-    if (juzOpt) juzOpt.disabled = !isLocalReciter();
+    if (juzOpt) juzOpt.disabled = !isLocalReciter() || LOCAL_ALHADR_AVAILABLE === false;
   }
 }
 
@@ -2571,6 +2754,7 @@ function readerWordTapTarget(v,wIdx,verses){
 }
 function handleWordTap(v, wIdx, verseIdx, absStart) {
   if(readerLoading)return;
+  if(hadhrExternalPlayback?.active){hadhrExternalPlayback.playWord(v,wIdx);return;}
   const target=readerWordTapTarget(v,wIdx,VERSES);
   if(!target)return;
   verseIdx=target.idx;absStart=target.ms;
@@ -2611,8 +2795,16 @@ function playMeasuredInterval(v, verseIdx, absStart, stopAt) {
 
 function seekToWordMs(absMs,verseIdx,autoplay){
   const v=VERSES[verseIdx];if(!v)return;
+  localAudioCheckpoint=null;
   cancelPendingAudioSeek();
-  if(!v.audio||!readerValidSpan(v.source_offset_ms,v.duration_ms)){audio.pause();currentAudioKey=null;currentVerseIdx=verseIdx;clearHighlights();refreshScrubber(verseIdx);refreshInfoBar(verseIdx);scrollToPlayback(verseIdx,true);loadStatusEl.textContent='No aligned audio for '+v.surah+':'+v.ayah+' in this reciter.';loadStatusEl.classList.add('error');return;}
+  if(!v.audio||!readerValidSpan(v.source_offset_ms,v.duration_ms)){
+    audio.pause();currentAudioKey=null;currentVerseIdx=verseIdx;
+    if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load();}
+    readerVisualIdx=-1;readerVisualSeekFloor=-Infinity;
+    clearHighlights();refreshScrubber(verseIdx);refreshInfoBar(verseIdx);syncPageToVerse(verseIdx,true);scrollToPlayback(verseIdx,true);
+    loadStatusEl.textContent=readerAudioLookupIssue||('No aligned audio for '+v.surah+':'+v.ayah+' in this reciter.');
+    loadStatusEl.classList.add('error');return;
+  }
   if(!readerContainsTime(v,absMs))absMs=Number(v.source_offset_ms);
   readerVisualIdx=verseIdx;readerVisualSeekFloor=absMs;
   const token=audioSeekToken,request={token,verse:v,idx:verseIdx,ms:absMs,autoplay:!!autoplay};
@@ -2650,6 +2842,7 @@ function seekToWordMs(absMs,verseIdx,autoplay){
     scrollToPlayback(verseIdx,true);updateHighlight();
     if(request.autoplay)audio.play().catch(()=>{if(audioSeekToken!==token)return;cancelTapWordStop();loadStatusEl.textContent='Tap Play to continue recitation.';});
     saveResumeState();
+    if(request.autoplay)checkpointLocalAudio(true);
   };
   const apply=()=>{
     if(!current()||request.seekIssued||!readerAudioMatches(v.audio)||audio.readyState<1)return;
@@ -2880,6 +3073,7 @@ let userSeeking = false;
 const versesEl = document.getElementById('verses');
 const mushafPagesEl = document.getElementById('mushafPages');
 const audio = document.getElementById('player');
+let hadhrExternalPlayback=null;
 const playBtn = document.getElementById('playBtn');
 const prevAyahBtn = document.getElementById('prevAyahBtn');
 const nextAyahBtn = document.getElementById('nextAyahBtn');
@@ -2917,8 +3111,6 @@ const typographyPanel = document.getElementById('typographyPanel');
 const fontRow = document.getElementById('fontRow');
 if (readingStyleSelect) readingStyleSelect.value = readingStyle;
 if (followModeSelect) followModeSelect.value = followPreference;
-const textSizeRange = document.getElementById('textSizeRange');
-const textSizeNumber = document.getElementById('textSizeNumber');
 const lineHeightRange = document.getElementById('lineHeightRange');
 const lineHeightValue = document.getElementById('lineHeightValue');
 const typeReset = document.getElementById('typeReset');
@@ -2928,7 +3120,12 @@ if (localStorage.getItem('quran-typography-version') !== TYPOGRAPHY_VERSION) {
   localStorage.setItem('quran-line-height', '1.42');
   localStorage.setItem('quran-typography-version', TYPOGRAPHY_VERSION);
 }
-let textSize = Number(localStorage.getItem('quran-text-size-px')) || 32;
+const textSizeSelect=document.getElementById('hadhrTextSize');
+const textSizePresets=Object.freeze({small:27,medium:32,large:40,xlarge:48,xxlarge:56,maximum:64});
+const oldTextSize=Number(localStorage.getItem('quran-text-size-px'))||32;
+let textSizeChoice=localStorage.getItem('hadhr-text-size');
+if(!Object.hasOwn(textSizePresets,textSizeChoice))textSizeChoice=oldTextSize<30?'small':oldTextSize>=36?'large':'medium';
+let textSize=textSizePresets[textSizeChoice];
 let lineHeight = Number(localStorage.getItem('quran-line-height')) || 1.42;
 function clampTypography() {
   textSize = Math.max(12, Math.min(120, Math.round(textSize)));
@@ -2937,22 +3134,50 @@ function clampTypography() {
 function applyTypography() {
   clampTypography();
   document.documentElement.style.setProperty('--reader-size', textSize + 'px');
+  document.documentElement.dataset.hadhrTextSize=textSizeChoice;
+  document.documentElement.dataset.hadhrZoomReflow=String(textSize>=40);
+  const keys=Object.keys(textSizePresets),pos=keys.indexOf(textSizeChoice);
+  document.getElementById('hadhrZoomReset').textContent=Math.round(textSize/32*100)+'%';
+  document.getElementById('hadhrZoomOut').disabled=pos<=0;
+  document.getElementById('hadhrZoomIn').disabled=pos>=keys.length-1;
+  textSizeSelect.value=textSizeChoice;
   document.documentElement.style.setProperty('--reader-leading', String(lineHeight));
-  if (textSizeRange) textSizeRange.value = String(Math.max(18, Math.min(72, textSize)));
-  if (textSizeNumber) textSizeNumber.value = String(textSize);
   if (lineHeightRange) lineHeightRange.value = String(lineHeight);
   if (lineHeightValue) lineHeightValue.textContent = lineHeight.toFixed(2);
   requestAnimationFrame(markShortMushafLines);
 }
 function saveTypography() {
   localStorage.setItem('quran-text-size-px', String(textSize));
+  localStorage.setItem('hadhr-text-size',textSizeChoice);
   localStorage.setItem('quran-line-height', String(lineHeight));
 }
 applyTypography();
-textSizeRange.addEventListener('input', () => { textSize = Number(textSizeRange.value); saveTypography(); applyTypography(); });
-textSizeNumber.addEventListener('input', () => { textSize = Number(textSizeNumber.value) || 32; saveTypography(); applyTypography(); });
+function hadhrChangeZoom(choice){
+  if(!Object.hasOwn(textSizePresets,choice)||choice===textSizeChoice)return;
+  const pages=[...mushafPagesEl.querySelectorAll('.mushaf-page')];
+  const focusY=Math.min(innerHeight*.3,180);
+  const page=pages.find(p=>{const r=p.getBoundingClientRect();return r.top<=focusY&&r.bottom>focusY;});
+  // A printed line has no box in reflow mode. Anchor a real word so changing
+  // zoom keeps the same reading position, rather than jumping to page start.
+  const word=page&&[...page.querySelectorAll('.word')].find(el=>{const r=el.getBoundingClientRect();return r.height>0&&r.bottom>=focusY;});
+  const anchor=word||page;
+  const offset=anchor?.getBoundingClientRect().top;
+  textSizeChoice=choice;textSize=textSizePresets[textSizeChoice];
+  saveTypography();applyTypography();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    lastScrollKey='';
+    if(followScrollMode!=='off'&&hadhrExternalPlayback?.active){hadhrExternalPlayback.followNow();return;}
+    if(followScrollMode!=='off'&&!audio.paused&&experience==='follow'&&readerVisualIdx>=0){scrollToPlayback(readerVisualIdx,false);return;}
+    if(anchor?.isConnected)window.scrollBy({top:anchor.getBoundingClientRect().top-offset,behavior:'instant'});
+  }));
+}
+textSizeSelect.addEventListener('change',()=>hadhrChangeZoom(textSizeSelect.value));
+function hadhrStepZoom(delta){const keys=Object.keys(textSizePresets);hadhrChangeZoom(keys[Math.max(0,Math.min(keys.length-1,keys.indexOf(textSizeChoice)+delta))]);}
+document.getElementById('hadhrZoomOut').addEventListener('click',()=>hadhrStepZoom(-1));
+document.getElementById('hadhrZoomIn').addEventListener('click',()=>hadhrStepZoom(1));
+document.getElementById('hadhrZoomReset').addEventListener('click',()=>hadhrChangeZoom('medium'));
 lineHeightRange.addEventListener('input', () => { lineHeight = Number(lineHeightRange.value); saveTypography(); applyTypography(); });
-typeReset.addEventListener('click', () => { textSize = 32; lineHeight = 1.42; saveTypography(); applyTypography(); });
+typeReset.addEventListener('click', () => { textSizeChoice='medium';textSize=textSizePresets.medium; lineHeight = 1.42; saveTypography(); applyTypography(); });
 const loadStatusEl = document.getElementById('loadStatus');
 const infoAvatar = document.getElementById('infoAvatar');
 const infoName = document.getElementById('infoName');
@@ -2998,16 +3223,17 @@ audio.addEventListener('error', () => {
 
 let browseMode = 'surah'; // 'surah' | 'juz'
 let currentJuz = null;
-let pageViewMode = localStorage.getItem('quran-page-view') || 'page'; // 'page' | 'scroll'
+const pageViewMode='scroll';
+try{localStorage.removeItem('quran-page-view');}catch(_){}
 let followScrollMode = localStorage.getItem('quran-follow-scroll') || 'keep-up'; // 'keep-up' | 'nearest' | 'off'
 let grammarHoverOn = localStorage.getItem('quran-grammar-hover') === '1';
 let grammarClickOn = localStorage.getItem('quran-grammar-click') === '1';
 let currentPageIdx = 0;
 // Manual browsing is not a seek. Keep the selected sheet until audio leaves its current sheet.
 let followManualAudioPage = null;
+let followManualAudioHalf = null, mushafHalf = 0;
 let mushafPageCount = 0;
 
-const pageViewSelect = document.getElementById('pageViewSelect');
 const followScrollSelect = document.getElementById('followScrollSelect');
 const grammarHoverToggle = document.getElementById('grammarHoverToggle');
 const grammarClickToggle = document.getElementById('grammarClickToggle');
@@ -3021,8 +3247,6 @@ async function openMadaniPage(n){
   const [juz,surah,ayah,tail]=row;
   currentLayout='madani-v2';
   if(layoutSelect)layoutSelect.value=currentLayout;
-  pageViewMode='page';
-  pageViewSelect.value='page';
   const opts={resumeSurah:surah,resumeAyah:ayah,keepPlaying:false,openPage:n,pageTailJuz:tail};
   if(isLocalReciter()&&LOCAL_ALHADR_AVAILABLE)await loadJuz(juz,opts);
   else await loadSurah(surah,opts);
@@ -3033,7 +3257,7 @@ function madaniPageUrl() {
   const n=+page.dataset.pageNum;
   if(!(n>=1&&n<=MADANI_PAGE_INDEX.length))return null;
   const url=new URL(location.href);
-  url.pathname='/p'+n;
+  url.pathname=browseMode==='juz'&&location.pathname.startsWith('/juz/')?juzPagePath(currentJuz,n):'/p'+n;
   url.hash='';
   return url;
 }
@@ -3048,7 +3272,6 @@ if(pageLabelEl)pageLabelEl.addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(url.href);xpToast('Page link copied');}
   catch(_){history.replaceState(history.state,'',url);xpToast('Page link is in the address bar');}
 });
-if (pageViewSelect) pageViewSelect.value = pageViewMode;
 if (followScrollSelect) followScrollSelect.value = followScrollMode;
 if (grammarHoverToggle) grammarHoverToggle.checked = grammarHoverOn;
 if (grammarClickToggle) grammarClickToggle.checked = grammarClickOn;
@@ -3085,25 +3308,80 @@ function verseDomScope(v) {
 }
 
 function applyPageViewMode() {
-  if(readerPresentation==='translation'){mushafPagesEl.classList.remove('page-mode');pageNavEl?.classList.remove('visible');return;}
+  if(readerPresentation!=='reading'){mushafPagesEl.classList.remove('page-mode','spread-mode','half-mode');pageNavEl?.classList.remove('visible');return;}
   if (!mushafPagesEl) return;
-  mushafPagesEl.classList.toggle('page-mode', pageViewMode === 'page');
-  if (pageNavEl) pageNavEl.classList.toggle('visible', pageViewMode === 'page' && mushafPageCount > 0);
-  if (pageViewMode === 'page') showMushafPage(currentPageIdx);
+  mushafPagesEl.classList.toggle('page-mode', pageViewMode !== 'scroll');
+  if (pageNavEl) pageNavEl.classList.toggle('visible', pageViewMode !== 'scroll' && mushafPageCount > 0);
+  if (pageViewMode !== 'scroll') showMushafPage(currentPageIdx);
   else {
-    mushafPagesEl.querySelectorAll('.mushaf-page').forEach(p => {p.classList.add('is-visible');watchMushafPageFont(p);});
+    mushafPagesEl.classList.remove('spread-mode','half-mode');
+    mushafPagesEl.querySelectorAll('.mushaf-page').forEach(p => {p.style.removeProperty('--sheet-width');p.style.removeProperty('--sheet-scale');p.classList.add('is-visible');refreshMushafHalfContext(p,null,0);watchMushafPageFont(p);});
   }
 }
 
-function showMushafPage(i) {
+const mushafSpreadViewport=matchMedia('(min-width: 760px) and (min-height: 475px)');
+function mushafSpreadIndices(pages, index) {
+  const n=Number(pages[index]?.dataset.pageNum);
+  const spread=pageViewMode==='spread'&&mushafSpreadViewport.matches;
+  if(!spread||!Number.isInteger(n)||n<=1)return [index];
+  const partner=index+(n%2===0?1:-1);
+  return Number(pages[partner]?.dataset.pageNum)===(n%2===0?n+1:n-1)
+    ? [Math.min(index,partner),Math.max(index,partner)] : [index];
+}
+mushafSpreadViewport.addEventListener('change',()=>{if(pageViewMode==='spread')applyPageViewMode();});
+// Split along printed rows only, and never separate a basmalah from its next line.
+function mushafHalfLines(page) {
+  if(pageViewMode!=='half'||!page?.dataset.pageNum||
+    !['madani-v1','madani-v2','madani-v4-tajweed','indopak'].includes(currentLayout))return null;
+  const lines=[...page.querySelectorAll(':scope > .mushaf-text > .mushaf-line')];
+  if(lines.length<4)return null;
+  let boundary=Math.ceil(lines.length/2);
+  if(lines[boundary-1].querySelector(':scope > .bismillah'))boundary--;
+  if(boundary<2||lines.length-boundary<2)return null;
+  return {lines,boundary};
+}
+function refreshMushafHalfContext(page,split,half) {
+  const context=page?.querySelector('.mushaf-page-context');
+  if(!context)return;
+  const lines=split?(half?split.lines.slice(split.boundary):split.lines.slice(0,split.boundary)):[];
+  const surahs=[...new Set(lines.flatMap(line=>[...line.querySelectorAll('.word[data-surah]')].map(word=>Number(word.dataset.surah))))].filter(n=>Number.isInteger(n)&&n>=1&&n<=114);
+  const labels=surahs.map(n=>n+'. '+(SURAH_INDEX.find(x=>x.num===n)?.name||'Surah'));
+  context.textContent=labels.length?labels.join(' · '):context.dataset.fullLabel;
+  context.title=labels.length?labels.join(', '):context.dataset.fullTitle;
+}
+function mushafHalfForVerse(page,v,word){
+  const split=mushafHalfLines(page);
+  if(!split||!v)return 0;
+  const scope='.word'+verseDomScope(v);
+  const index=word!=null?split.lines.findIndex(line=>line.querySelector(scope+'[data-word="'+word+'"]')):-1;
+  if(index>=0)return Number(index>=split.boundary);
+  const a=split.lines.slice(0,split.boundary).some(line=>line.querySelector(scope));
+  const b=split.lines.slice(split.boundary).some(line=>line.querySelector(scope));
+  return a&&b?mushafHalf:Number(b);
+}
+function showMushafPage(i, part=null) {
   const pages = mushafPagesEl.querySelectorAll('.mushaf-page');
   mushafPageCount = pages.length;
   if (!mushafPageCount) {
     if (pageNavEl) pageNavEl.classList.remove('visible');
     return;
   }
+  const prevIdx=currentPageIdx;
   currentPageIdx = Math.max(0, Math.min(i, mushafPageCount - 1));
-  pages.forEach((p, pi) => p.classList.toggle('is-visible', pageViewMode !== 'page' || pi === currentPageIdx));
+  const split=mushafHalfLines(pages[currentPageIdx]);
+  mushafHalf=split?(part??(currentPageIdx===prevIdx?mushafHalf:0)):0;
+  mushafPagesEl.classList.toggle('half-mode',!!split);
+  if(split)split.lines.forEach((line,i)=>{line.dataset.halfHidden=i<split.boundary?String(mushafHalf===1):String(mushafHalf===0);});
+  const shown=mushafSpreadIndices(pages,currentPageIdx);
+  mushafPagesEl.classList.toggle('spread-mode',shown.length===2);
+  pages.forEach((p,pi)=>{
+    p.classList.toggle('is-visible',pageViewMode==='scroll'||shown.includes(pi));
+    p.classList.toggle('is-focused-page',pi===currentPageIdx);
+  });
+  for(const pi of shown){
+    refreshMushafHalfContext(pages[pi],pi===currentPageIdx?split:null,mushafHalf);
+    watchMushafPageFont(pages[pi]);
+  }
   const visible = pages[currentPageIdx];
   watchMushafPageFont(visible);
   const adjacent=pages[currentPageIdx+1];
@@ -3112,29 +3390,28 @@ function showMushafPage(i) {
       if(visible.isConnected&&adjacent.isConnected&&adjacent.dataset.fontPending)ensurePageFont(adjacent.dataset.fontPending,+adjacent.dataset.pageNum);
     });
   }else if(adjacent?.dataset.fontPending)ensurePageFont(adjacent.dataset.fontPending,+adjacent.dataset.pageNum);
-  requestAnimationFrame(markShortMushafLines);
+  markShortMushafLines();
   const pageNum = visible && visible.dataset.pageNum ? visible.dataset.pageNum : (currentPageIdx + 1);
   if (pageLabelEl) {
-    // One page indicator: the pager carries page + juz; the in-page header is hidden in this mode.
-    const juzText = (visible?.querySelector('.mushaf-page-header')?.textContent.match(/Juz \d+/) || [''])[0];
-    pageLabelEl.textContent = 'Page ' + pageNum + (juzText ? ' · ' + juzText : '');
+    pageLabelEl.textContent=shown.length===2?'Pages '+shown.map(pi=>pages[pi].dataset.pageNum).join('–'):
+      'Page '+pageNum+(split?(mushafHalf?' · Bottom half':' · Top half'):'');
     const supported=['madani-v1','madani-v2','madani-v4-tajweed'].includes(currentLayout) && +pageNum>=1 && +pageNum<=MADANI_PAGE_INDEX.length;
     pageLabelEl.disabled=!supported;
     pageLabelEl.title=supported?'Copy Madina page link':'Short page links are for the Madina Mushaf';
     pageLabelEl.setAttribute('aria-label',supported?'Copy link to Madina page '+pageNum:'Page '+pageNum);
   }
   refreshPageNavButtons();
-  if (pageNavEl) pageNavEl.classList.toggle('visible', pageViewMode === 'page' && mushafPageCount > 0);
+  if (pageNavEl) pageNavEl.classList.toggle('visible', pageViewMode !== 'scroll' && mushafPageCount > 0);
 }
 
 function canGoPrevMushafPage() {
-  if (currentPageIdx > 0) return true;
+  if (mushafHalf || currentPageIdx > 0) return true;
   if (browseMode === 'juz') return prevLocalJuz(currentJuz || 0) != null;
   if (isLocalReciter()) return prevLocalSurah(currentSurah) != null;
   return currentSurah > 1;
 }
 function canGoNextMushafPage() {
-  if (currentPageIdx < mushafPageCount - 1) return true;
+  if (currentPageIdx < mushafPageCount - 1 || (!mushafHalf && mushafPagesEl.classList.contains('half-mode'))) return true;
   if (browseMode === 'juz') return nextLocalJuz(currentJuz || 0) != null;
   if (isLocalReciter()) return nextLocalSurah(currentSurah) != null;
   return currentSurah < 114;
@@ -3146,7 +3423,7 @@ function refreshPageNavButtons() {
 
 function seekToFirstVerseOnVisiblePage(autoplay) {
   const page = mushafPagesEl.querySelectorAll('.mushaf-page')[currentPageIdx];
-  const first = page && page.querySelector('.word[data-surah][data-ayah]');
+  const first=page?.querySelector(pageViewMode==='half'&&mushafPagesEl.classList.contains('half-mode')?'[data-half-hidden="false"] .word[data-surah][data-ayah]':'.word[data-surah][data-ayah]');
   if (!first) return;
   const s = +first.dataset.surah, a = +first.dataset.ayah;
   const vi = VERSES.findIndex(v => v.surah === s && v.ayah === a);
@@ -3159,14 +3436,19 @@ function seekToFirstVerseOnVisiblePage(autoplay) {
 
 let pageNavBusy = false;
 async function goMushafPage(delta) {
-  if (pageNavBusy || pageViewMode !== 'page') return;
-  const target = currentPageIdx + delta;
+  if (pageNavBusy || pageViewMode === 'scroll') return;
+  const range=mushafSpreadIndices(mushafPagesEl.querySelectorAll('.mushaf-page'),currentPageIdx);
+  const edge=delta>0?range.at(-1):range[0];
+  const canTurnHalf=mushafPagesEl.classList.contains('half-mode')&&(delta>0?!mushafHalf:!!mushafHalf);
+  const target=canTurnHalf?currentPageIdx:edge+delta;
   if (target >= 0 && target < mushafPageCount) {
     // Cancel an in-flight follow scroll from the previous printed page.
     window.scrollTo({top:window.scrollY,behavior:'instant'});
     followManualAudioPage = !audio.paused && readerVisualIdx >= 0
       ? pageIndexForVerse(readerVisualIdx,readerActiveWordForVerse(VERSES[readerVisualIdx])) : null;
-    showMushafPage(target);
+    followManualAudioHalf=followManualAudioPage==null?null:mushafHalfForVerse(
+      mushafPagesEl.querySelectorAll('.mushaf-page')[followManualAudioPage],VERSES[readerVisualIdx],readerActiveWordForVerse(VERSES[readerVisualIdx]));
+    showMushafPage(target, delta<0&&!canTurnHalf?1:(canTurnHalf?1-mushafHalf:0));
     lastScrollKey='';
     clearHighlights();
     if(audio.paused && browseMode!=='juz'){seekToFirstVerseOnVisiblePage(false);saveResumeState();}
@@ -3177,9 +3459,10 @@ async function goMushafPage(delta) {
   if(!audio.paused && browseMode==='juz')return;
   // Cross surah / juz boundary (Madani page 1 → 2 often means Fatiha → Baqarah).
   pageNavBusy = true;
+  mushafHalf=0;
   try {
     if(currentMadaniPageRoute()&&currentLayout==='madani-v2'&&isLocalReciter()&&LOCAL_ALHADR_AVAILABLE){
-      const n=+mushafPagesEl.querySelectorAll('.mushaf-page')[currentPageIdx]?.dataset.pageNum+delta;
+      const n=+mushafPagesEl.querySelectorAll('.mushaf-page')[edge]?.dataset.pageNum+delta;
       if(n>=1&&n<=MADANI_PAGE_INDEX.length)await openMadaniPage(n);
       return;
     }
@@ -3210,6 +3493,7 @@ async function goMushafPage(delta) {
     }
   } finally {
     pageNavBusy = false;
+    if(delta<0&&pageViewMode==='half')showMushafPage(currentPageIdx,1);
     updateMadaniPageRoute();
   }
 }
@@ -3237,28 +3521,20 @@ function readerActiveWordForVerse(v){
 function syncPageToVerse(idx, explicit=false){
   if(!explicit)return;
   followManualAudioPage=null;
-  if(readerPresentation==='translation'||pageViewMode!=='page')return;
+  if(readerPresentation!=='reading'||pageViewMode==='scroll')return;
   const v=VERSES[idx];if(!v)return;
   const pi=pageIndexForVerse(idx,readerActiveWordForVerse(v));
   const pages=mushafPagesEl.querySelectorAll('.mushaf-page');
-  if(pi!==currentPageIdx||!pages[pi]?.classList.contains('is-visible')){showMushafPage(pi);lastScrollKey='';}
+  const part=mushafHalfForVerse(pages[pi],v,readerActiveWordForVerse(v));
+  if(pi!==currentPageIdx||part!==mushafHalf||!pages[pi]?.classList.contains('is-visible')){showMushafPage(pi,part);lastScrollKey='';}
 }
 
-if (pageViewSelect) {
-  pageViewSelect.addEventListener('change', () => {
-    pageViewMode = pageViewSelect.value;
-    localStorage.setItem('quran-page-view', pageViewMode);
-    applyPageViewMode();
-    if (VERSES[currentVerseIdx]) scrollToPlayback(currentVerseIdx, true);
-  });
-}
 if (followScrollSelect) {
   followScrollSelect.addEventListener('change', () => {
     followScrollMode = followScrollSelect.value;
     localStorage.setItem('quran-follow-scroll', followScrollMode);
-    if (followScrollMode !== 'off' && VERSES[currentVerseIdx]) {
-      scrollToPlayback(currentVerseIdx, true);
-    }
+    if(hadhrExternalPlayback?.active){hadhrExternalPlayback.followNow();return;}
+    if (followScrollMode !== 'off' && VERSES[currentVerseIdx]) scrollToPlayback(currentVerseIdx, true);
   });
 }
 if (grammarHoverToggle) {
@@ -3285,9 +3561,11 @@ SURAH_INDEX.forEach(s => {
   surahSelect.appendChild(opt);
 });
 surahSelect.addEventListener('change', () => {
+  if(hadhrExternalPlayback?.active){hadhrExternalPlayback.navigateSurah(+surahSelect.value).catch(e=>xpToast(e.message));return;}
+  const keepPlaying=!audio.paused;
   browseMode = 'surah';
   currentJuz = null;
-  loadSurah(+surahSelect.value);
+  loadSurah(+surahSelect.value,{keepPlaying});
 });
 
 function refreshJuzSelect() {
@@ -3333,10 +3611,10 @@ browseModeSelect.addEventListener('change', async () => {
 });
 juzSelect.addEventListener('change', () => loadJuz(+juzSelect.value));
 
-RECITERS.forEach(([config, name]) => {
+RECITERS.forEach(([config]) => {
   const opt = document.createElement('option');
   opt.value = config;
-  opt.textContent = name;
+  opt.textContent = hadhrRecordingLabel(config);
   if (config === RECITER_CONFIG) opt.selected = true;
   reciterSelect.appendChild(opt);
 });
@@ -3344,25 +3622,101 @@ function reciterInitials(name) {
   return name.split(/[\s(]/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
 const hadhrJuzFormatter=new Intl.NumberFormat('ar',{numberingSystem:'arab',useGrouping:false});
-function syncHadhrRecordingIdentity(v){
-  const name=RECITERS.find(row=>row[0]===RECITER_CONFIG)?.[1]||'Quran recitation';
-  const local=isLocalReciter();
-  const n=document.getElementById('recordingName'), j=document.getElementById('recordingJuz');
-  if(n.textContent!==name)n.textContent=name;
-  n.lang=local?'ar':'';
-  const juz=local&&(browseMode==='juz'?currentJuz:(v?.localJuz||v?.juz));
-  j.hidden=!juz;
-  const part=juz ? (Number(juz)===1?'الجزء الأول':'الجزء '+hadhrJuzFormatter.format(juz)) : '';
-  if(j.textContent!==part)j.textContent=part;
+let hadhrDockFrame=0,hadhrDockSurah=0,hadhrDockJuz=0;
+function hadhrDockOnscreen(el,top,bottom){
+  if(!el||el.hidden||!el.textContent.trim())return false;
+  const r=el.getBoundingClientRect(), visibility=getComputedStyle(el).visibility;
+  return visibility==='visible' && r.width>1 && r.height>1 && r.top>=top-1 && r.bottom<=bottom+1 &&
+    r.left>=-1 && r.right<=document.documentElement.clientWidth+1;
 }
+function hadhrDockReadingLabels(surahName,juz){
+  const viewport=window.visualViewport;
+  const headerBottom=Math.max(0,...['readerHeader','readerModeBar'].map(id=>{
+    const e=document.getElementById(id);
+    return e?.getClientRects().length?e.getBoundingClientRect().bottom:0;
+  }));
+  const controls=document.querySelector('.controls');
+  const dockTop=controls?.getClientRects().length?controls.getBoundingClientRect().top:Infinity;
+  const bottom=Math.min(viewport?.height||window.innerHeight,dockTop>headerBottom?dockTop:Infinity);
+  let surahShown=false,juzShown=false;
+  for(const page of mushafPagesEl.querySelectorAll('.mushaf-page.is-visible')){
+    const s=page.querySelector('.mushaf-page-context');
+    if(surahName&&hadhrDockOnscreen(s,headerBottom,bottom)){
+      const names=s.textContent.split(/\s*[·•]\s*/).map(x=>x.trim().replace(/^\d+\.\s*/,''));
+      surahShown ||= names.includes(surahName);
+    }
+    const j=page.querySelector('.mushaf-page-juz');
+    if(juz&&hadhrDockOnscreen(j,headerBottom,bottom)){
+      const parts=/\bJuz\s+(\d+(?:[-–]\d+)*)\b/i.exec(j.textContent)?.[1];
+      juzShown ||= !!parts&&parts.split(/[-–]/).map(Number).includes(juz);
+    }
+    if((!surahName||surahShown)&&(!juz||juzShown))break;
+  }
+  return {surahShown,juzShown};
+}
+function hadhrPaintDockContext(){
+  hadhrDockFrame=0;
+  if(hadhrExternalPlayback?.active){hadhrExternalPlayback.paint();return;}
+  const surahName=hadhrDockSurah?(SURAH_INDEX[hadhrDockSurah-1]?.name||'Surah '+hadhrDockSurah):'';
+  const juz=hadhrDockJuz;
+  const {surahShown,juzShown}=hadhrDockReadingLabels(surahName,juz);
+  const s=document.getElementById('recordingSurah'),j=document.getElementById('recordingJuz'),n=document.getElementById('recordingName');
+  const part=juz?(juz===1?'الجزء الأول':'الجزء '+hadhrJuzFormatter.format(juz)):'';
+  if(s.textContent!==surahName){s.textContent=surahName;s.title=surahName;}
+  if(j.textContent!==part)j.textContent=part;
+  s.hidden=!surahName||surahShown;
+  j.hidden=!juz||juzShown;
+  const details=[n.textContent,surahName,juz?'Juz '+juz:''].filter(Boolean).join(' · ');
+  if(n.title!==details)n.title=details;
+}
+function hadhrScheduleDockContext(){
+  if(!hadhrDockFrame)hadhrDockFrame=requestAnimationFrame(hadhrPaintDockContext);
+}
+function syncHadhrRecordingIdentity(v){
+  if(hadhrExternalPlayback?.active){hadhrExternalPlayback.paint();return;}
+  const name=RECITERS.find(row=>row[0]===RECITER_CONFIG)?.[1]||'Quran recitation';
+  const n=document.getElementById('recordingName');
+  if(n.textContent!==name)n.textContent=name;
+  n.lang=isLocalReciter()?'ar':'';
+  hadhrScheduleDockContext();
+}
+let hadhrDockTrackKey='',hadhrDockTrackJuz=0;
+function syncHadhrPlayingSurah(idx){
+  const key=currentAudioKey&&readerAudioMatches(currentAudioKey)?currentAudioKey:'';
+  const v=key&&idx>=0&&VERSES[idx]?.audio===key?VERSES[idx]:null;
+  if(hadhrDockTrackKey!==key){
+    hadhrDockTrackKey=key;
+    hadhrDockTrackJuz=key&&isLocalReciter()?Number(LOCAL_MANIFEST?.tracks.find(t=>t.audio===key)?.juz)||0:0;
+  }
+  const juz=key&&isLocalReciter()?(hadhrDockTrackJuz||Number(v?.localJuz||v?.juz)||0):0;
+  const surah=v?.surah||0;
+  if(hadhrDockSurah===surah&&hadhrDockJuz===juz)return;
+  hadhrDockSurah=surah;hadhrDockJuz=juz;hadhrScheduleDockContext();
+}
+audio.addEventListener('emptied',()=>{
+  hadhrDockTrackKey='';hadhrDockTrackJuz=0;hadhrDockSurah=0;hadhrDockJuz=0;hadhrScheduleDockContext();
+});
+function hadhrDockRefreshMedia(){
+  if(audio.seeking||pendingAudioSeek)return;
+  syncHadhrPlayingSurah(currentAudioKey?readerVerseAtTime(VERSES,currentAudioKey,audio.currentTime*1000,currentVerseIdx):-1);
+}
+for(const event of ['loadedmetadata','play','pause','seeked'])audio.addEventListener(event,hadhrDockRefreshMedia);
+new MutationObserver(records=>{
+  if(records.some(r=>r.target.nodeType===1&&r.target.matches('#mushafPages,.mushaf-page,.mushaf-page-context,.mushaf-page-juz')))hadhrScheduleDockContext();
+}).observe(mushafPagesEl,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden']});
+window.addEventListener('scroll',hadhrScheduleDockContext,{passive:true});
+window.addEventListener('resize',hadhrScheduleDockContext);
+window.visualViewport?.addEventListener('resize',hadhrScheduleDockContext);
 function refreshReciterInfo() {
   const name = RECITERS.find(r => r[0] === RECITER_CONFIG)?.[1] || RECITER_CONFIG;
   infoName.textContent = name;
   infoAvatar.textContent = reciterInitials(name);
   syncHadhrRecordingIdentity();
 }
-reciterSelect.addEventListener('change', async () => {
-  const switchFrom=VERSES[currentVerseIdx];
+async function changeHadhrLocalReciter(anchor=null){
+  if(!HADHR_RECORDINGS.has(reciterSelect.value)){reciterSelect.value=RECITER_CONFIG;return;}
+  const switchFrom=anchor||VERSES[currentVerseIdx];
+  const resumePlaying=anchor?.playing??!audio.paused;
   saveResumeState(); // keep the outgoing reciter's own position before switching
   RECITER_CONFIG = reciterSelect.value;
   refreshReciterInfo();
@@ -3379,23 +3733,39 @@ reciterSelect.addEventListener('change', async () => {
       refreshSurahAvailability();
       refreshJuzSelect();
       // Prefer Fatiha (always in juz 1 pack); else first available local surah.
-      const want = LOCAL_MANIFEST.surahNumbers.includes(currentSurah) ? currentSurah : LOCAL_MANIFEST.surahNumbers[0];
+      const requested=switchFrom?.surah||currentSurah;
+      const want = LOCAL_MANIFEST.surahNumbers.includes(requested) ? requested : LOCAL_MANIFEST.surahNumbers[0];
       surahSelect.value = String(want);
-      if (browseMode === 'juz') await loadJuz(currentJuz || LOCAL_MANIFEST.tracks[0].juz, {resumeSurah:switchFrom?.surah,resumeAyah:switchFrom?.ayah});
-      else await loadSurah(want);
+      const opts={resumeSurah:switchFrom?.surah,resumeAyah:switchFrom?.ayah,keepPlaying:false};
+      if(browseMode==='juz'&&currentJuz&&(!anchor||anchor.juz===currentJuz))await loadJuz(currentJuz,opts);
+      else await loadSurah(want,opts);
+      const idx=VERSES.findIndex(v=>v.surah===switchFrom?.surah&&v.ayah===switchFrom?.ayah);
+      const v=VERSES[idx];
+      if(v?.audio){
+        const row=getWordWindows(v).find(w=>w[0]===switchFrom?.word);
+        if(row)seekToWordMs(v.source_offset_ms+row[1],idx,resumePlaying);
+        else seekVerseStart(idx,resumePlaying);
+      }else if(resumePlaying&&VERSES[currentVerseIdx]?.audio)seekVerseStart(currentVerseIdx,true);
     } catch (err) {
       LOCAL_ALHADR_AVAILABLE = false;
       applyLocalAlhadrAvailability();
-      loadStatusEl.textContent = err.message + ' — switched to an online reciter.';
-      loadStatusEl.classList.add('error');
       refreshSurahAvailability();
-      await loadSurah(currentSurah || 1);
+      await loadSurah(switchFrom?.surah || currentSurah || 1, {keepPlaying:false});
     }
   } else {
     refreshSurahAvailability();
     loadSurah(currentSurah);
   }
-});
+}
+reciterSelect.addEventListener('change',()=>hadhrExternalPlayback?.active
+  ? hadhrExternalPlayback.changeLocal(reciterSelect.value)
+  : changeHadhrLocalReciter(hadhrLocalAnchor()));
+function hadhrLocalAnchor(){
+  const ms=audio.currentTime*1000;
+  const idx=readerVerseAtTime(VERSES,currentAudioKey,ms,currentVerseIdx);
+  const v=VERSES[idx>=0?idx:currentVerseIdx];
+  return v?{surah:v.surah,ayah:v.ayah,word:activeWordAtMs(v,ms),playing:!audio.paused,juz:currentJuz,source:RECITER_CONFIG}:null;
+}
 refreshReciterInfo();
 browseModeSelect.querySelector('option[value="juz"]').disabled = !isLocalReciter();
 
@@ -3877,7 +4247,7 @@ function readerPageNumbers(verses){
   return [...new Set(verses.flatMap(v=>[v.page,...(v.wordPages||[])]).filter(Boolean))];
 }
 function renderMushafPages(keepPage = null) {
-  if(readerPresentation==='translation'){renderVerseReader();return;}
+  if(readerPresentation!=='reading'){renderVerseReader();return;}
   readerStopGloss();readerClearLetterRange();
   mushafPagesEl.innerHTML = '';
   if (!VERSES.length) return;
@@ -3898,12 +4268,39 @@ function renderMushafPages(keepPage = null) {
 
     const header = document.createElement('div');
     header.className = 'mushaf-page-header';
-    const juz = g.verses[0].juz;
-    const hizb = g.verses[0].hizb;
-    const manzil = g.verses[0].manzil;
-    // Page and juz only; hizb and manzil stay in the tooltip to keep the reading surface quiet.
-    header.textContent = (g.page ? 'Page ' + g.page : '') + (juz ? '  ·  Juz ' + juz : '');
-    header.title = [hizb ? 'Hizb ' + hizb : '', manzil ? 'Manzil ' + manzil : ''].filter(Boolean).join(' · ');
+    const chapters=[...new Set(g.verses.map(v=>v.surah))].filter(Number.isInteger);
+    const juzParts=[...new Set(g.verses.map(v=>Number(v.juz||v.localJuz)).filter(n=>n>=1&&n<=30))];
+    const first=g.verses[0];
+    const names=chapters.map(n=>SURAH_INDEX.find(x=>x.num===n)?.name||('Surah '+n));
+    const context=document.createElement('span');
+    context.className='mushaf-page-context';
+    context.dataset.fullLabel=names.join(' · ');
+    context.dataset.fullTitle=names.join(', ');
+    context.textContent=names.join(' · ');
+    context.title=names.join(', ');
+    header.appendChild(context);
+    const details=document.createElement('span');
+    details.className='mushaf-page-juz';
+    if(juzParts.length)details.textContent='Juz '+juzParts.join('–');
+    if(g.page){
+      const canShare=['madani-v1','madani-v2','madani-v4-tajweed'].includes(currentLayout);
+      const printed=document.createElement(canShare?'button':'span');
+      printed.className='mushaf-printed-page-number';
+      if(juzParts.length)details.append(document.createTextNode(' · '));
+      printed.textContent='Page '+g.page;
+      if(canShare){
+        printed.type='button';
+        printed.setAttribute('aria-label','Copy Madina page '+g.page+' link');
+        printed.addEventListener('click',async()=>{
+          const url=new URL(location.href);url.pathname='/p'+g.page;url.hash='';
+          try{await navigator.clipboard.writeText(url.href);xpToast('Page link copied');}
+          catch(_){history.replaceState(history.state,'',url);xpToast('Page link is in the address bar');}
+        });
+      }
+      details.appendChild(printed);
+    }
+    if(details.textContent)header.appendChild(details);
+    header.title=[first.hizb?'Hizb '+first.hizb:'',first.manzil?'Manzil '+first.manzil:''].filter(Boolean).join(' · ');
     pageDiv.appendChild(header);
 
     // Per-surah basmalah (not only at the start of the whole view — needed for Juz mode).
@@ -3921,9 +4318,9 @@ function renderMushafPages(keepPage = null) {
     if(wantsGlyphs&&!useGlyphs){
       const failed=failedPageFonts.has(fontKey);
       const notice=document.createElement('div');
-      notice.className='mushaf-font-status'+(failed?'':' mushaf-font-placeholder');
+      notice.className='mushaf-font-status'+(failed||pageViewMode==='scroll'?'':' mushaf-font-placeholder');
       notice.setAttribute('role','status');
-      notice.textContent=failed?'Madani font unavailable. Showing readable Arabic.':'Loading Madani Mushaf page.';
+      notice.textContent=failed?'Madani font unavailable. Showing readable Arabic.':pageViewMode==='scroll'?'Showing readable Arabic while the Madani font loads.':'Loading Madani Mushaf page.';
       if(!failed){
         pageDiv.dataset.fontPending=fontEdition;
         pageDiv.setAttribute('aria-busy','true');
@@ -4009,6 +4406,12 @@ function renderMushafPages(keepPage = null) {
         if(!word){
           word=readerBuildShapedWord(v,wIdx,verseIdx);
           if(useGlyphs)word.classList.add('unicode-fallback');
+          // These fonts render Qur'anic combining zeros as standalone dotted
+          // circles. Retain the entire source word, including its marks, and
+          // only use a shaping-compatible font for the affected word.
+          const firstFace=flow.style.fontFamily.split(',')[0].replace(/["']/g,'').trim();
+          if(/[\u06df\u06e0]/u.test(word.textContent)&&(firstFace==='UthmanicHafs'||firstFace==='KFGQPCNastaleeq'))word.classList.add('hadhr-safe-quran-mark');
+          if(useGlyphs&&/[\u06df\u06e0]/u.test(word.textContent))word.classList.add('hadhr-safe-quran-mark');
         }
         lineDiv.appendChild(word);
       }
@@ -4062,9 +4465,53 @@ function readerFitScale(available,required) {
 function markShortMushafLines() {
   // Measure at the requested type size, not at a previously reduced size.
   // Scale an entire printed page uniformly; never wrap/reorder its lines.
+  const sheets=[...mushafPagesEl.querySelectorAll('.mushaf-page.is-visible')];
+  const paged=pageViewMode!=='scroll'&&readerPresentation==='reading';
+  const width=Math.floor((mushafPagesEl.clientWidth-(sheets.length===2?16:0))/Math.max(1,sheets.length));
+  if(paged&&width>0)for(const sheet of sheets){
+    sheet.style.setProperty('--sheet-width',width+'px');
+    sheet.style.setProperty('--sheet-scale',1);
+  }
+  // The two halves share width-fitting and height-fitting. Measure both
+  // before paint, then restore the half the reader selected.
+  const halfSheet=paged&&pageViewMode==='half'&&sheets.length===1?sheets[0]:null;
+  const split=halfSheet?mushafHalfLines(halfSheet):null;
+  const applyMeasuredHalf=(part)=>{
+    if(!split)return;
+    split.lines.forEach((line,i)=>{line.dataset.halfHidden=String(part?i<split.boundary:i>=split.boundary);});
+    refreshMushafHalfContext(halfSheet,split,part);
+  };
+  if(split)split.lines.forEach(line=>{line.dataset.halfHidden='false';});
   const pages=[...mushafPagesEl.querySelectorAll('.mushaf-text')].filter(page=>page.getBoundingClientRect().width>0);
-  for(const page of pages)page.style.removeProperty('font-size');
   for(const page of pages){
+    if(textSizeChoice==='small')page.style.fontSize=textSizePresets.medium+'px';
+    else page.style.removeProperty('font-size');
+  }
+  for(const page of pages){
+    const reflow=!paged&&textSize>=40;
+    for(const line of page.querySelectorAll(':scope > .mushaf-line:not(:has(>.bismillah))')){
+      if(reflow&&line.dataset.hadhrJustificationSpaces!=='2'){
+        // Reflow keeps the final spoken word, ayah pin, and sajda mark
+        // together as one inline unit. Move existing nodes; never recreate
+        // or change their text, IDs, timing metadata, or event handlers.
+        for(const n of Array.from(line.childNodes))if(n.nodeType===3&&/^[ \u00a0]+$/.test(n.textContent))n.remove();
+        for(const mark of Array.from(line.children).filter(e=>e.matches('.mushaf-num-glyph,.ayah-pin'))){
+          const previous=mark.previousElementSibling;
+          if(!previous?.matches('.word'))continue;
+          const tail=document.createElement('span');tail.className='hadhr-ayah-tail';
+          line.insertBefore(tail,previous);tail.append(previous,mark);
+          const badge=tail.nextElementSibling;if(badge?.classList.contains('sajda-badge'))tail.appendChild(badge);
+        }
+        for(const child of Array.from(line.children))if(child!==line.firstElementChild)line.insertBefore(document.createTextNode(' '),child);
+        line.appendChild(document.createTextNode(' '));line.dataset.hadhrJustificationSpaces='2';
+      }else if(!reflow&&line.dataset.hadhrJustificationSpaces){
+        // Restore the exact original printed-line elements at normal size.
+        for(const tail of Array.from(line.querySelectorAll(':scope > .hadhr-ayah-tail')))tail.replaceWith(...tail.childNodes);
+        for(const n of Array.from(line.childNodes))if(n.nodeType===3&&/^[ \u00a0]+$/.test(n.textContent))n.remove();
+        delete line.dataset.hadhrJustificationSpaces;
+      }
+    }
+    if(reflow)continue;
     const base=parseFloat(getComputedStyle(page).fontSize);
     let factor=1;
     for(const line of page.querySelectorAll('.mushaf-line')){
@@ -4082,7 +4529,33 @@ function markShortMushafLines() {
       if(width<line.clientWidth*.68)line.classList.add('is-short');
       factor=Math.min(factor,readerFitScale(Math.max(1,line.clientWidth-6),width));
     }
-    if(factor<1&&base>0)page.style.fontSize=(Math.floor(base*factor*10)/10)+'px';
+    if(textSizeChoice==='small'&&base>0){
+      page.style.fontSize=(Math.floor(base*factor*textSizePresets.small/textSizePresets.medium*10)/10)+'px';
+    }else if(factor<1&&base>0&&(paged||textSize<40))page.style.fontSize=(Math.floor(base*factor*10)/10)+'px';
+  }
+  if(split)applyMeasuredHalf(mushafHalf);
+  const maxSheetHeight=(measure)=>{
+    const current=Math.max(...sheets.map(measure));
+    if(!split)return current;
+    applyMeasuredHalf(1-mushafHalf);
+    try{return Math.max(current,measure(halfSheet));}
+    finally{applyMeasuredHalf(mushafHalf);}
+  };
+  if(paged&&width>0&&sheets.length){
+    const player=document.querySelector('.controls');
+    const playerHeight=player?.getBoundingClientRect().height||0;
+    const top=Math.max(0,mushafPagesEl.getBoundingClientRect().top+window.scrollY);
+    const space=Math.max(120,(window.visualViewport?.height||window.innerHeight)-top-playerHeight-8);
+    let scale=readerFitScale(space,maxSheetHeight(sheet=>sheet.offsetHeight));
+    for(const sheet of sheets)sheet.style.setProperty('--sheet-scale',scale);
+    // Metadata has a minimum readable size and therefore does not shrink uniformly.
+    // Recheck the painted height after zoom so short screens still clear the player.
+    const painted=maxSheetHeight(sheet=>sheet.getBoundingClientRect().height);
+    const correction=readerFitScale(space-2,painted);
+    if(correction<1){
+      scale*=correction;
+      for(const sheet of sheets)sheet.style.setProperty('--sheet-scale',scale);
+    }
   }
 }
 function syncReaderChromeInsets(){
@@ -4096,6 +4569,10 @@ function syncReaderChromeInsets(){
   document.documentElement.style.setProperty('--reader-bottom-inset',Math.ceil(bottom)+'px');
 }
 
+if(typeof ResizeObserver==='function'){
+  const chromeSize=new ResizeObserver(()=>{if(pageViewMode!=='scroll')requestAnimationFrame(markShortMushafLines);});
+  for(const node of [mushafPagesEl,document.querySelector('.controls'),document.getElementById('readerHeader'),document.getElementById('readerModeBar')])if(node)chromeSize.observe(node);
+}
 let mushafJustifyTimer = null;
 window.addEventListener('resize', () => {
   clearTimeout(mushafJustifyTimer);
@@ -4173,24 +4650,6 @@ function refreshInfoBar(idx,visualOnly=false) {
   readerUpdatePlayButtons();
 }
 
-// The HF datasets-server /rows endpoint caps `length` at 100 — many surahs
-// (Al-Baqarah has 286 ayahs) exceed that, so fetch in <=100-row pages and
-// concatenate. Pages are independent (known offsets upfront), so fetch them
-// concurrently rather than sequentially.
-const ROWS_PAGE_SIZE = 100;
-async function fetchAllRows(surah,length){
-  const config=RECITER_CONFIG,result=[];
-  for(let offset=0;offset<=length+100;offset+=100){
-    const query=new URLSearchParams({dataset:'hetchyy/quranic-universal-ayahs',config,split:'train',where:'"surah"='+surah,offset:String(offset),length:'100'});
-    const res=await fetch('https://datasets-server.huggingface.co/filter?'+query);
-    if(!res.ok)throw Error('Recitation lookup failed ('+res.status+'). Try another reciter.');
-    const data=await res.json();
-    if(!Array.isArray(data.rows))throw Error('Invalid recitation response');
-    result.push(...data.rows);
-    if(data.rows.length<100||result.length>=Number(data.num_rows_total))break;
-  }
-  return result.filter(x=>Number(x.row?.surah)===surah);
-}
 function readerClipUrl(row){
   const entry=Array.isArray(row.audio)?row.audio[0]:row.audio;
   const src=typeof entry==='string'?entry:entry?.src;
@@ -4455,6 +4914,7 @@ function collectLocalJuzAyahs(manifest, juz) {
 }
 
 async function loadJuz(juzNum, opts) {
+  readerAudioLookupIssue='';
   opts = opts || {};
   if (!isLocalReciter()) throw new Error('Juz mode requires local Al-Hadr reciter');
   const wasPlaying=!audio.paused||!!pendingAudioSeek?.autoplay;
@@ -4593,9 +5053,29 @@ function finalizeLoadPosition(opts){
     showMushafPage(0);seekToFirstVerseOnVisiblePage(false);
   }else if(Number.isInteger(opts.openPage)){
     const pages=[...mushafPagesEl.querySelectorAll('.mushaf-page')];
-    const index=pages.findIndex(page=>+page.dataset.pageNum===opts.openPage);
-    if(index<0)throw new Error('Madina page '+opts.openPage+' is unavailable');
-    showMushafPage(index);
+    const known=pages.filter(page=>Number(page.dataset.pageNum)>0);
+    const requested=known.find(page=>+page.dataset.pageNum===opts.openPage);
+    const target=requested||known.reduce((best,page)=>!best||Math.abs(+page.dataset.pageNum-opts.openPage)<Math.abs(+best.dataset.pageNum-opts.openPage)?page:best,null);
+    if(target){
+      currentPageIdx=pages.indexOf(target);
+      // The scroll position must survive replacement of unloaded page-font placeholders.
+      // Stop anchoring immediately as soon as the reader scrolls, taps, or plays.
+      const n=target.dataset.pageNum;
+      const controller=new AbortController();
+      const pin=()=>{
+        if(controller.signal.aborted||!audio.paused)return;
+        const page=mushafPagesEl.querySelector('.mushaf-page[data-page-num="'+n+'"]');
+        if(page)page.scrollIntoView({block:'start',behavior:'instant'});
+      };
+      const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>requestAnimationFrame(pin)):null;
+      const stop=()=>{observer?.disconnect();controller.abort();};
+      for(const event of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(event,stop,{signal:controller.signal,passive:true});
+      audio.addEventListener('play',stop,{signal:controller.signal});
+      observer?.observe(mushafPagesEl);
+      requestAnimationFrame(()=>requestAnimationFrame(pin));
+      setTimeout(stop,8000);
+      if(!requested)loadStatusEl.textContent='Page '+opts.openPage+' is unavailable. Showing page '+target.dataset.pageNum+'.';
+    }
   }
   refreshPageNavButtons();saveResumeState();
 }
@@ -4646,7 +5126,31 @@ function readerResumeSeconds(entry, verse) {
   return ms >= start - 40 && ms < end ? Math.max(start, ms) / 1000 : null;
 }
 
-let resumeSaveTimer = null, progressStore = null;
+let resumeSaveTimer = null, progressStore = null, localAudioCheckpoint=null,lastLocalAudioWrite=-Infinity;
+function checkpointLocalAudio(force=false){
+  if(hadhrExternalPlayback?.active||readerLoading||pendingAudioSeek||audio.seeking||audio.readyState<1||!currentAudioKey||!readerAudioMatches(currentAudioKey))return;
+  const time=audio.currentTime;
+  if(!Number.isFinite(time)||time<0)return;
+  const i=readerVerseAtTime(VERSES,currentAudioKey,time*1000,currentVerseIdx);
+  const v=VERSES[i];
+  if(!v)return;
+  const p=localAudioCheckpoint;
+  if(time<.25&&p?.key===currentAudioKey&&p.time>2&&p.v===v)return;
+  localAudioCheckpoint={v,key:currentAudioKey,idx:i,time};
+  const now=performance.now();
+  if(force||now-lastLocalAudioWrite>1100){
+    lastLocalAudioWrite=now;saveResumeState(i,time);
+  }
+}
+function saveAudioCheckpoint(){
+  if(hadhrExternalPlayback?.active)return;
+  checkpointLocalAudio(true);
+  const p=localAudioCheckpoint;
+  if(p&&p.key===currentAudioKey&&VERSES[p.idx]===p.v){
+    saveResumeState(p.idx,p.time);return;
+  }
+  saveResumeState();
+}
 function readerProgressLoad() {
   if (progressStore) return progressStore;
   let raw = null, legacy = null;
@@ -4661,26 +5165,31 @@ function readerProgressWrite() {
   }
 }
 function readResumeState() {
-  const store = readerProgressLoad();
-  // A preview folder (?pack=local_alhadr_m4a) keeps its own history; otherwise resume the last reciter used.
-  const preview = LOCAL_PACK_OVERRIDE && !RECITERS.some(r => r[0] === LOCAL_PACK_OVERRIDE) ? LOCAL_PACK_OVERRIDE : '';
-  const latest = readerProgressLatest(store, preview);
-  // An address that names a reciter (?pack=local_para) wins over the last one used.
-  if (!preview && LOCAL_PACK_OVERRIDE) return readerProgressPick(store, readerProgressKey(LOCAL_PACK_OVERRIDE, LOCAL_PACK_OVERRIDE)) || (latest && { ...latest, reciter: LOCAL_PACK_OVERRIDE, time: null, audio: null });
-  return latest;
+  const store=readerProgressLoad();
+  const latest=Object.values(store.byKey).filter(readerProgressValid).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null;
+  const supported=latest&&HADHR_RECORDINGS.has(latest.reciter)&&latest.key===readerProgressKey(latest.reciter,latest.reciter);
+  const reciter=LOCAL_PACK_OVERRIDE||(supported?latest.reciter:LOCAL_RECITER_ID);
+  const key=readerProgressKey(reciter,reciter), own=readerProgressPick(store,key);
+  if(LOCAL_PACK_OVERRIDE&&own)return own;
+  if(!latest)return null;
+  if(supported&&latest.reciter===reciter)return latest;
+  // Transfer the reading location, not the time from a different recording.
+  if(own&&own.surah===latest.surah&&own.ayah===latest.ayah)return own;
+  if(own&&!store.history.some(row=>row.key===own.key&&row.surah===own.surah&&row.ayah===own.ayah))store.history.unshift(own);
+  return {...latest,key,reciter,time:null,audio:null,browseMode:'surah',juz:null};
 }
-function saveResumeState(verseIdx = currentVerseIdx) {
-  if (readerLoading) return;
+function saveResumeState(verseIdx = currentVerseIdx, mediaSeconds = null) {
+  if (readerLoading || hadhrExternalPlayback?.active) return;
   const v = VERSES[verseIdx];
   if (!v) return;
   const playingHere = verseIdx === currentVerseIdx;
-  const time = playingHere && pendingAudioSeek?.verse === v ? pendingAudioSeek.ms / 1000
+  const time = Number.isFinite(mediaSeconds)?mediaSeconds : playingHere && pendingAudioSeek?.verse === v ? pendingAudioSeek.ms / 1000
     : (playingHere && currentAudioKey === v.audio ? audio.currentTime : v.source_offset_ms / 1000);
   const entry = {
     key: readerProgressKey(RECITER_CONFIG, isLocalReciter() ? LOCAL_PACK_DIR : ''),
     reciter: RECITER_CONFIG, browseMode, surah: v.surah, ayah: v.ayah, juz: currentJuz,
     time: Number.isFinite(time) ? +time.toFixed(3) : null, audio: v.audio ? readerAudioName(v.audio) : null,
-    layout: currentLayout, view: document.body.dataset.view || null, ts: Date.now(),
+    layout: currentLayout, view: document.body.dataset.view || null, route:hadhrRouteKey(), ts: Date.now(),
   };
   progressStore = readerProgressRecord(readerProgressLoad(), entry);
   readerProgressWrite();
@@ -4693,6 +5202,7 @@ function scheduleSaveResume(verseIdx) {
 function applyPlaybackSpeed(rate) {
   const r = +rate || 1;
   audio.playbackRate = r;
+  if(hadhrExternalPlayback?.active)hadhrExternalPlayback.rate(r);
   try { localStorage.setItem('quran-playback-speed', String(r)); } catch (_) {}
   if (speedSelect && String(speedSelect.value) !== String(r)) speedSelect.value = String(r);
 }
@@ -4714,6 +5224,7 @@ const speedSelect = document.getElementById('speedSelect');
 // Local Al-Hadr mode swaps QUA for offline juz opus + canonical word alignments.
 // opts.continuePlayback: keep audio rolling across surah boundaries (Fatiha→Baqarah).
 async function loadSurah(num, opts) {
+  readerAudioLookupIssue='';
   opts = opts || {};
   const wasPlaying=!audio.paused||!!pendingAudioSeek?.autoplay;
   const request=++readerLoadToken;readerLoading=true;cancelPendingAudioSeek();cancelTapWordStop();
@@ -4740,16 +5251,15 @@ async function loadSurah(num, opts) {
     const xmlUrl = 'https://raw.githubusercontent.com/dfordev1/usxv2/main/output/' + currentLayout + '/'
       + String(num).padStart(3, '0') + '.qusx.xml';
 
-    const local = isLocalReciter(), dir = localPackDirFor(RECITER_CONFIG);
-    const timingPromise = local
-      ? ensureLocalManifest().then(manifest=>loadLocalTiming(manifest,dir,'surah',num))
-      : fetchAllRows(num, meta.ayahCount);
-    const [timings, xmlRes] = await Promise.all([timingPromise, fetch(xmlUrl)]);
+    const dir=localPackDirFor(RECITER_CONFIG);
+    const timingPromise=ensureLocalManifest().then(manifest=>loadLocalTiming(manifest,dir,'surah',num)).catch(()=>null);
+    const [localPack, xmlRes]=await Promise.all([timingPromise,fetch(xmlUrl)]);
     if(request!==readerLoadToken)return;
-    if (local) refreshSurahAvailability();
-    const localPack = local ? timings : null;
-    if (local && !localPack) throw new Error('No local recitation timing for surah ' + num);
-    const rows = local ? null : timings;
+    refreshSurahAvailability();
+    if(!localPack){
+      const name=RECITERS.find(row=>row[0]===RECITER_CONFIG)?.[1];
+      readerAudioLookupIssue=(name?'Recording unavailable for '+name+'. ':'Recording unavailable. ')+'You can still read this surah.';
+    }
     if (!xmlRes.ok) throw new Error('QUSX text fetch failed (' + xmlRes.status + ')');
     const xmlText = await xmlRes.text();
     if(request!==readerLoadToken)return;
@@ -4771,20 +5281,7 @@ async function loadSurah(num, opts) {
       MORPHOLOGY[k] = v;
     }
 
-    if (localPack) {
-      VERSES = readerLocalSurahVerses(localPack,ayahMeta,num,meta.ayahCount);
-    } else {
-      const byAyah=new Map();
-      for(const {row} of rows){
-        const ayah=Number(row?.ayah);
-        if(Number(row?.surah)===num&&Number.isInteger(ayah)&&ayah>=1&&ayah<=meta.ayahCount&&!byAyah.has(ayah))byAyah.set(ayah,row);
-      }
-      VERSES=Array.from({length:meta.ayahCount},(_,i)=>{
-        const ayah=i+1,canonical=ayahMeta[ayah];
-        if(!canonical?.words?.length)throw Error('Missing canonical text for '+num+':'+ayah);
-        return readerOnlineVerse(byAyah.get(ayah),canonical,num,ayah,ayah===1&&num!==1&&!!meta.bismillahPre);
-      });
-    }
+    VERSES=readerLocalSurahVerses(localPack,ayahMeta,num,meta.ayahCount);
 
     if(!VERSES.length)throw Error('No aligned verses available');
     currentVerseIdx=0;
@@ -4874,24 +5371,25 @@ function jumpToVerse(idx, autoplay=true) {
 
 // Hidden printed pages stay in the DOM, but cannot drive Follow Along.
 function readerPlaybackSurface(){
-  return readerPresentation!=='translation'&&pageViewMode==='page'
-    ? mushafPagesEl.querySelector('.mushaf-page.is-visible')
+  return readerPresentation==='reading'&&pageViewMode!=='scroll'
+    ? mushafPagesEl.querySelector('.mushaf-page.is-visible.is-focused-page')
     : mushafPagesEl;
 }
 function followAudioToPrintedPage(idx, word) {
   if (experience!=='follow' || followScrollMode==='off' || audio.paused
-      || readerPresentation==='translation' || pageViewMode!=='page' || pageNavBusy) return false;
+      || readerPresentation!=='reading' || pageViewMode==='scroll' || pageNavBusy) return false;
   const v=VERSES[idx];
   // Don't jump on an alignment gap. An explicitly untimed ayah can follow by ayah.
   if (!v || (word==null && v.alignmentVerified!==false)) return false;
   const dest=pageIndexForVerse(idx,word);
-  if (dest===currentPageIdx) { followManualAudioPage=null; return false; }
-  if (dest===followManualAudioPage) return false;
+  const part=mushafHalfForVerse(mushafPagesEl.querySelectorAll('.mushaf-page')[dest],v,word);
+  if(dest===currentPageIdx&&part===mushafHalf){followManualAudioPage=null;return false;}
+  if(dest===followManualAudioPage&&(pageViewMode!=='half'||part===followManualAudioHalf))return false;
   followManualAudioPage=null;
   // Change the paper, not the media position. Resolve the highlight only after that.
   window.scrollTo({top:window.scrollY,behavior:'instant'});
   clearHighlights();
-  showMushafPage(dest);
+  showMushafPage(dest,part);
   lastScrollKey='';
   updateMadaniPageRoute();
   return true;
@@ -4899,8 +5397,8 @@ function followAudioToPrintedPage(idx, word) {
 function scrollToPlayback(idx, force) {
   const v = VERSES[idx];
   if (!v) return;
-  if(readerPresentation==='translation' && audio.paused && !force)return;
-  if(readerPresentation==='translation' && force && idx===0 && audio.paused){window.scrollTo({top:0,behavior:'auto'});return;}
+  if(readerPresentation!=='reading' && audio.paused && !force)return;
+  if(readerPresentation!=='reading' && force && idx===0 && audio.paused){window.scrollTo({top:0,behavior:'auto'});return;}
   if (!force && followScrollMode === 'off') return;
   const scope = verseDomScope(v);
   const activeW=readerActiveWordForVerse(v);
@@ -4918,12 +5416,21 @@ function scrollToPlayback(idx, force) {
 
   // In gaps (no active word), do not scroll at all unless forced (verse jump).
   if(!force&&activeW==null&&v.alignmentVerified!==false)return;
-  if(!target)return;
+  if(!target || (mushafPagesEl.classList.contains('half-mode')&&target.closest('[data-half-hidden="true"]')))return;
   if(!force&&lastScrollKey===key)return;
   lastScrollKey=key;
 
   const scrollMode=force?'keep-up':followScrollMode;
 
+  if(pageViewMode==='scroll'&&experience==='follow'&&!audio.paused){
+    const page=target.closest('.mushaf-page');
+    const placeholder=page?.querySelector('.mushaf-font-placeholder');
+    if(placeholder){
+      placeholder.classList.remove('mushaf-font-placeholder');
+      placeholder.textContent='Showing readable Arabic while the Madani font loads.';
+      watchMushafPageFont(page);
+    }
+  }
   // keep-up: if the recited word sits too low (near the fixed player) or
   // off-screen, lift the page so it rests in the upper-middle reading band.
   const rect = target.getBoundingClientRect();
@@ -4931,16 +5438,18 @@ function scrollToPlayback(idx, force) {
   const controlsEl = document.querySelector('.controls');
   const controlsH = controlsEl ? controlsEl.getBoundingClientRect().height : 110;
   const topInset=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reader-top-inset'))||56;
-  const topBand = Math.max(viewH * 0.16,topInset+12);
+  const topBand = Math.max(0,topInset)+10;
   const bottomBand = viewH - controlsH - 28;
-  const inComfort = rect.top >= topBand && rect.bottom <= bottomBand;
-  if (!force && inComfort) return;
-  if(scrollMode==='nearest'&&rect.top>=topBand&&rect.bottom<=bottomBand)return;
-
-  const desiredTop = Math.max(topBand+8,viewH * 0.28);
+  const middle=(topBand+bottomBand)/2;
+  const targetMiddle=(rect.top+rect.bottom)/2;
+  const inComfort=rect.top>=topBand&&rect.bottom<=bottomBand;
+  // Only follow when the active line leaves the center band, so playback is
+  // stable and neighboring lines stay visible rather than riding the edges.
+  if(!force&&inComfort&&(scrollMode==='nearest'||Math.abs(targetMiddle-middle)<=Math.max(24,rect.height*.65)))return;
+  const desiredTop=scrollMode==='nearest'?(rect.top<topBand?topBand+8:Math.max(topBand,bottomBand-rect.height-8)):Math.max(topBand,middle-rect.height/2);
   const delta = rect.top - desiredTop;
   if (Math.abs(delta) > 10) {
-    window.scrollBy({top:delta,behavior:force||innerWidth<900?'auto':'smooth'});
+    window.scrollBy({top:delta,behavior:'instant'});
   }
 }
 
@@ -5074,7 +5583,7 @@ async function loadGlossFor(v, morph, token) {
     (spoken ? '<div class="wi-gloss-spoken">spoken: &ldquo;' + spoken + '&rdquo;</div>' : '') +
     '<button class="wi-play-btn" id="wiPlayBtn">&#9658; Play</button>';
   bodyEl.querySelector('#wiPlayBtn').addEventListener('click', () => {
-    audio.pause(); // avoid overlapping the main recitation
+    (hadhrExternalPlayback?.active?hadhrExternalPlayback.media:audio).pause(); // play only one recording
     glossAudio.src = idx.base + 'audio/' + clipId + '.opus';
     glossAudio.play();
   });
@@ -5121,9 +5630,10 @@ function verseAtMs(ms){
 }
 
 function updateHighlight() {
-  if(readerLoading||pendingAudioSeek||audio.seeking||!currentAudioKey||!readerAudioMatches(currentAudioKey)||loadStatusEl.classList.contains('error'))return;
+  if(hadhrExternalPlayback?.active||readerLoading||pendingAudioSeek||audio.seeking||!currentAudioKey||!readerAudioMatches(currentAudioKey)||loadStatusEl.classList.contains('error'))return;
   const ms=audio.currentTime*1000;
   const idx=readerVerseAtTime(VERSES,currentAudioKey,ms,currentVerseIdx);
+  syncHadhrPlayingSurah(idx);
   if(idx>=0&&idx!==currentVerseIdx){
     currentVerseIdx=idx;
     currentSurah=VERSES[idx].surah;
@@ -5138,7 +5648,7 @@ function updateHighlight() {
     refreshScrubber(visualIdx);refreshInfoBar(visualIdx,true);
   }
   const v=VERSES[visualIdx];if(!v)return;
-  const showFollow=experience!=='read'||readerPresentation==='translation';
+  const showFollow=experience!=='read'||readerPresentation!=='reading';
   const activeWord=showFollow?activeWordAtMs(v,visualMs):null;
   const turned=followAudioToPrintedPage(visualIdx,activeWord);
   const scope = verseDomScope(v);
@@ -5171,8 +5681,9 @@ function updateHighlight() {
 
   // Word wash/box for Letter, Word, and Mushaf (Letter uses a lighter wash via CSS).
   surface?.querySelectorAll('.word' + scope).forEach(el => {
-    el.classList.toggle('active-word',activeWord!==null&&+el.dataset.word===activeWord);
-    el.classList.toggle('active-ayah',showFollow&&v.alignmentVerified===false&&!audio.paused);
+    const visible=!mushafPagesEl.classList.contains('half-mode')||!el.closest('[data-half-hidden="true"]');
+    el.classList.toggle('active-word',visible&&activeWord!==null&&+el.dataset.word===activeWord);
+    el.classList.toggle('active-ayah',visible&&showFollow&&v.alignmentVerified===false&&!audio.paused);
   });
   document.querySelectorAll('.mushaf-pages .word.active-word,.mushaf-pages .word.active-ayah').forEach(el => {
     if(el.classList.contains('bismillah-word'))return;
@@ -5180,7 +5691,7 @@ function updateHighlight() {
       el.classList.remove('active-word','active-ayah');
     }
   });
-  if(showFollow)scrollToPlayback(visualIdx,(changed||turned)&&!audio.paused&&followScrollMode!=='off');
+  if(showFollow)scrollToPlayback(visualIdx,(turned||(changed&&pageViewMode!=='scroll'))&&!audio.paused&&followScrollMode!=='off');
   if(!audio.paused)readerAdvancePlayback(false);
 }
 
@@ -5213,7 +5724,7 @@ function readerSkipAds(){
   return false;
 }
 audio.addEventListener('timeupdate', () => {
-  if(readerSkipAds())return;
+  if(hadhrExternalPlayback?.active||readerSkipAds())return;
   updateHighlight();
   if (audio.duration && !userSeeking) {
     seek.value = (audio.currentTime / audio.duration) * 1000;
@@ -5221,22 +5732,23 @@ audio.addEventListener('timeupdate', () => {
   }
   curTimeEl.textContent = fmtTime(audio.currentTime * 1000);
   totTimeEl.textContent = fmtTime((audio.duration || 0) * 1000);
-  scheduleSaveResume();
+  if(!audio.paused)checkpointLocalAudio();
 });
 
 function syncHadhrPlayButton() {
-  const playing = !audio.paused && !audio.ended;
+  const playback=hadhrExternalPlayback?.active?hadhrExternalPlayback.media:audio;
+  const playing = !playback.paused && !playback.ended;
   playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
 }
 audio.addEventListener('play', () => {
-  revealPlaybackChrome();
+  revealPlaybackChrome(true);
   syncHadhrPlayButton();
   applyPlaybackSpeed(speedSelect ? speedSelect.value : (localStorage.getItem('quran-playback-speed') || '1'));
 });
 audio.addEventListener('pause', () => {
   readerStopHighlightClock();updateHighlight();
   syncHadhrPlayButton();
-  saveResumeState();
+  saveAudioCheckpoint();
   scheduleChromeConceal();
 });
 audio.addEventListener('ended',()=>{
@@ -5245,12 +5757,16 @@ audio.addEventListener('ended',()=>{
   updateHighlight();syncHadhrPlayButton();saveResumeState();if(!singleWord)readerAdvancePlayback(true);
 });
 audio.addEventListener('seeked',()=>{if(readerSkipAds())return;lastScrollKey='';updateHighlight();});
-audio.addEventListener('playing',()=>{lastScrollKey='';updateHighlight();readerStartHighlightClock();});
+audio.addEventListener('playing',()=>{lastScrollKey='';updateHighlight();checkpointLocalAudio(true);readerStartHighlightClock();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)readerStopHighlightClock();else{lastScrollKey='';updateHighlight();readerStartHighlightClock();}});
 
 // Save on every way a page can go away: desktop unload, mobile pagehide/bfcache,
 // tab switch, and the page being frozen in the background.
-const saveNow = () => { clearTimeout(resumeSaveTimer); saveResumeState(readerReadingIdx()); };
+const saveNow = () => {
+  clearTimeout(resumeSaveTimer);clearTimeout(scrollSaveTimer);
+  if(!audio.paused||localAudioCheckpoint)saveAudioCheckpoint();
+  else saveResumeState(readerReadingIdx());
+};
 window.addEventListener('beforeunload', saveNow);
 window.addEventListener('pagehide', saveNow);
 document.addEventListener('freeze', saveNow);
@@ -5276,9 +5792,9 @@ function readerReadingIdx() {
 }
 let scrollSaveTimer = 0;
 window.addEventListener('scroll', () => {
-  if (!audio.paused || readerLoading) return;
+  if (!audio.paused || readerLoading || document.hidden || hadhrExternalPlayback?.active) return;
   clearTimeout(scrollSaveTimer);
-  scrollSaveTimer = setTimeout(() => saveResumeState(readerReadingIdx()), 1200);
+  scrollSaveTimer = setTimeout(() => {if(!document.hidden&&!localAudioCheckpoint)saveResumeState(readerReadingIdx());}, 1200);
 }, { passive: true });
 
 prevAyahBtn.addEventListener('click', () => {
@@ -5293,10 +5809,15 @@ nextAyahBtn.addEventListener('click', () => {
 });
 
 playBtn.addEventListener('click', () => {
+  if(hadhrExternalPlayback?.active){hadhrExternalPlayback.toggle();return;}
   if(readerLoading)return;
   if(pendingAudioSeek){pendingAudioSeek.autoplay=!pendingAudioSeek.autoplay;if(!pendingAudioSeek.autoplay)cancelTapWordStop();return;}
   if (audio.paused) {
     if (browsing) exitBrowse();
+    const p=localAudioCheckpoint;
+    if(p&&currentAudioKey===p.key&&VERSES[p.idx]===p.v&&(!readerAudioMatches(p.key)||audio.readyState<1||!readerContainsTime(p.v,audio.currentTime*1000))){
+      seekToWordMs(p.time*1000,p.idx,true);return;
+    }
     if(VERSES[currentVerseIdx])ensureAudioForVerse(currentVerseIdx,true);
   } else {
     if(pendingAudioSeek)pendingAudioSeek.autoplay=false;
@@ -5305,7 +5826,12 @@ playBtn.addEventListener('click', () => {
 });
 
 let chromeConcealTimer = null;
-function revealPlaybackChrome() {
+function revealPlaybackChrome(force=false) {
+  if(document.body.classList.contains('hadhr-player-closed')){
+    if(force!==true)return;
+    document.body.classList.remove('hadhr-player-closed');
+    requestAnimationFrame(syncReaderChromeInsets);
+  }
   if (chromeConcealTimer) clearTimeout(chromeConcealTimer);
   chromeConcealTimer = null;
   controlsEl.classList.remove('is-concealed');
@@ -5318,8 +5844,20 @@ function scheduleChromeConceal() {
   chromeConcealTimer = setTimeout(concealPlaybackChrome, 2400);
 }
 controlsRevealBtn.addEventListener('click', () => {
-  revealPlaybackChrome();
-  scheduleChromeConceal();
+  revealPlaybackChrome(true);
+  playBtn.focus({preventScroll:true});
+});
+document.getElementById('hadhrCloseRecitation').addEventListener('click',()=>{
+  if(hadhrExternalPlayback?.active)hadhrExternalPlayback.park();
+  else{
+    if(pendingAudioSeek)pendingAudioSeek.autoplay=false;
+    cancelTapWordStop();audio.pause();saveAudioCheckpoint();
+  }
+  readerStopGloss();
+  document.body.classList.add('hadhr-player-closed');
+  controlsRevealBtn.classList.add('show');
+  requestAnimationFrame(syncReaderChromeInsets);
+  controlsRevealBtn.focus({preventScroll:true});
 });
 controlsEl.addEventListener('pointerdown', revealPlaybackChrome);
 mushafPagesEl.addEventListener('click', () => {
@@ -5333,11 +5871,15 @@ function paintHadhrTimeline(){
 }
 seek.addEventListener('input',paintHadhrTimeline);
 audio.addEventListener('emptied',()=>{
+  if(hadhrExternalPlayback?.active)return;
   seek.value=0;
   paintHadhrTimeline();
 });
 seek.addEventListener('mousedown', () => userSeeking = true);
-seek.addEventListener('touchstart', () => userSeeking = true);
+seek.addEventListener('touchstart', () => userSeeking = true,{passive:true});
+for(const event of ['pointerup','pointercancel','mouseup','touchend','touchcancel','blur']){
+  window.addEventListener(event,()=>{userSeeking=false;},{passive:true});
+}
 function seekWithinRecording(ms) {
   if(readerLoading||pendingAudioSeek||!audio.duration||!currentAudioKey)return;
   cancelTapWordStop();
@@ -5355,12 +5897,14 @@ function seekWithinRecording(ms) {
 }
 seek.addEventListener('change', () => {
   userSeeking=false;
+  if(hadhrExternalPlayback?.active){hadhrExternalPlayback.seekFraction(Number(seek.value)/1000);return;}
   seekWithinRecording(Number(seek.value)/1000*audio.duration*1000);
 });
 for(const [id, seconds] of [['skipBack10',-10],['skipForward10',10]]){
   document.getElementById(id).addEventListener('click',()=>{
     if(browsing)exitBrowse();
     revealPlaybackChrome();
+    if(hadhrExternalPlayback?.active){hadhrExternalPlayback.skip(seconds);return;}
     seekWithinRecording((audio.currentTime+seconds)*1000);
   });
 }
@@ -5621,18 +6165,26 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
     if(readerBusy)return;
     readerBusy=true;readerNav();readerUI('readerNotice').textContent='';
     try {
-      readerStopGloss();audio.pause();
+      const keepPlaying=!audio.paused;
+      readerStopGloss();
+      if(tab!=='juz'&&hadhrExternalPlayback?.active){
+        const [sn,an]=String(key).split(':').map(Number);
+        await hadhrExternalPlayback.navigateSurah(sn,an||null);
+        readerSidebar(false);return;
+      }
+      audio.pause();
       if(tab==='juz'){await loadJuz(+key,{keepPlaying:false});}
       else {
         const [sn,an]=String(key).split(':').map(Number);
         const meta=SURAH_INDEX.find(s=>s.num===sn);
         if(!meta || (an && (an<1 || an>meta.ayahCount)))throw new Error('Invalid verse');
         if(Array.from(surahSelect.options).find(o=>+o.value===sn)?.disabled)throw new Error('This surah is unavailable for the selected reciter.');
+        if(location.pathname.startsWith('/juz/'))setHadhrPath('/');
         if(browseMode!=='surah'||currentSurah!==sn||!VERSES.some(v=>v.surah===sn))await loadSurah(sn,{keepPlaying:false});
         if(loadStatusEl.classList.contains('error'))throw new Error(loadStatusEl.textContent);
         const idx=VERSES.findIndex(v=>v.surah===sn&&v.ayah===(an||1));
         if(idx<0)throw new Error('Verse is not available in the current alignment.');
-        seekVerseStart(idx,false);
+        seekVerseStart(idx,keepPlaying);
         saveResumeState();
       }
       readerSidebar(false);
@@ -5754,7 +6306,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
       b.onclick=e=>{
         e.stopPropagation();
         const same=readerPlayingGloss===b;readerStopGloss();if(same)return;
-        audio.pause();readerPlayingGloss=b;b.setAttribute('aria-pressed','true');
+        (hadhrExternalPlayback?.active?hadhrExternalPlayback.media:audio).pause();readerPlayingGloss=b;b.setAttribute('aria-pressed','true');
         glossAudio.src=GLOSS_BASE[lang]+'audio/'+clip+'.opus';
         glossAudio.play().catch(()=>readerStopGloss());
       };
@@ -5820,7 +6372,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
   }
 
   function renderVerseReader(){
-    readerStopGloss();readerClearLetterRange();mushafPagesEl.replaceChildren();mushafPagesEl.classList.remove('page-mode');mushafPageCount=0;
+    readerStopGloss();readerClearLetterRange();mushafPagesEl.replaceChildren();mushafPagesEl.classList.remove('page-mode','spread-mode','half-mode');mushafPageCount=0;
     if(pageNavEl)pageNavEl.classList.remove('visible');
     flatLetters=[];hydrateSimpleTextForVisibleVerses();
     const frag=document.createDocumentFragment();
@@ -5832,6 +6384,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
       const actions=readerEl('div','qv-actions');actions.append(readerEl('span','qv-ref',readerVerseKey(v)));
       const play=readerIconButton('▶','Play verse '+readerVerseKey(v),()=>{
         if(readerLoading)return;
+        if(hadhrExternalPlayback?.active){hadhrExternalPlayback.playWord(v,null);return;}
         cancelTapWordStop();readerStopGloss();
         if(currentVerseIdx===i&&!audio.paused){audio.pause();return;}
         seekVerseStart(i,true);
@@ -5845,14 +6398,17 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
       const ar=readerEl('div','qv-arabic verse-text');ar.lang='ar';ar.dir='rtl';
       for(let wi=1;wi<=(v.qusxWords||[]).length;wi++){
         const word=readerBuildShapedWord(v,wi,i);
-        ar.append(readerGlossEnabled?readerGlossWord(v,wi,word):word,document.createTextNode(' '));
+        ar.append(readerPresentation==='translation'&&readerGlossEnabled?readerGlossWord(v,wi,word):word,document.createTextNode(' '));
       }
       if(!(v.qusxWords||[]).length)ar.append(document.createTextNode(v.text||''));
       {const pinEl=readerEl('span','ayah-pin',toArabicDigits(v.ayah));readerTagAyahMarker(pinEl,v);ar.append(pinEl);}
-      const tr=readerEl('p','qv-translation','Loading translation…');tr.lang='en';tr.dir='ltr';
-      const credit=readerEl('small','qv-credit');
-      content.append(ar,tr,credit);row.append(actions,content);frag.append(row);
-      readerFillTranslation(v,tr,credit);
+      content.append(ar);row.append(actions,content);frag.append(row);
+      if(readerPresentation==='translation'){
+        const tr=readerEl('p','qv-translation','Loading translation.');tr.lang='en';tr.dir='ltr';
+        const credit=readerEl('small','qv-credit');
+        content.append(tr,credit);
+        readerFillTranslation(v,tr,credit);
+      }
     }
     mushafPagesEl.append(frag);readerRefreshVerseActions();readerUpdatePlayButtons();
   }
@@ -5863,8 +6419,16 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
     }
   }
   function readerSwitchPresentation(value){
-    readerPresentation=value==='reading'?'reading':'translation';
-      document.body.classList.toggle('reader-translation',readerPresentation==='translation');
+    if(value==='verses'&&readerPresentation==='reading'&&pageViewMode!=='scroll'&&audio.paused&&!pendingAudioSeek){
+      const focused=mushafPagesEl.querySelector('.mushaf-page.is-focused-page');
+      const v=VERSES[currentVerseIdx];
+      const word=readerActiveWordForVerse(v);
+      if(focused&&v&&(pageIndexForVerse(currentVerseIdx,word)!==currentPageIdx||
+          (pageViewMode==='half'&&mushafHalfForVerse(focused,v,word)!==mushafHalf)))seekToFirstVerseOnVisiblePage(false);
+    }
+    readerPresentation=value==='verses'?'verses':value==='translation'?'translation':'reading';
+    document.body.classList.toggle('reader-translation',readerPresentation!=='reading');
+    document.body.classList.toggle('reader-verses',readerPresentation==='verses');
     readerUI('readerTranslationMode').setAttribute('aria-pressed',String(readerPresentation==='translation'));
     readerUI('readerReadingMode').setAttribute('aria-pressed',String(readerPresentation==='reading'));
     readerUI('readerGlossToggle').hidden=readerPresentation!=='translation';
@@ -5895,7 +6459,7 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
   // One view switch (Read · Follow · Explore · Translate) drives the two older controls:
   // the translation/reading presentation and the read/follow/explore experience.
   const viewSwitch=readerUI('viewSwitch');
-  function readerCurrentView(){return readerPresentation==='translation'?'translate':experience;}
+  function readerCurrentView(){return readerPresentation==='translation'?'translate':readerPresentation==='verses'?'verses':experience;}
   function readerSyncViewSwitch(){
     const view=readerCurrentView();
     for(const b of viewSwitch.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
@@ -5904,7 +6468,8 @@ seek.addEventListener('click', () => { if (browsing) exitBrowse(); });
   viewSwitch.addEventListener('click',e=>{
     const b=e.target.closest('button[data-view]');if(!b)return;
     const view=b.dataset.view;
-    if(view==='translate'){if(readerPresentation!=='translation')readerSwitchPresentation('translation');}
+    if(view==='verses'){if(readerPresentation!=='verses')readerSwitchPresentation('verses');}
+    else if(view==='translate'){if(readerPresentation!=='translation')readerSwitchPresentation('translation');}
     else{
       if(readerPresentation!=='reading')readerSwitchPresentation('reading');
       experienceButtons[view]?.click();
@@ -5954,7 +6519,7 @@ if(typeof ResizeObserver==='function'){
   fitObserver.observe(mushafPagesEl);
 }
 // init — probe optional Al-Hadr pack, resume last read when possible
-(async () => {
+const hadhrReaderReady=(async () => {
   const bootHint = document.getElementById('bootHint');
   try {
     const saved = readResumeState();
@@ -5963,7 +6528,7 @@ if(typeof ResizeObserver==='function'){
       if (reciterSelect) reciterSelect.value = RECITER_CONFIG;
       refreshReciterInfo();
     }
-    if (pageRouteNumber && !['local_alhadr','local_para'].includes(RECITER_CONFIG)) {
+    if ((pageRouteNumber||initialJuzRoute) && !isLocalReciter()) {
       RECITER_CONFIG=LOCAL_RECITER_ID;
       if(reciterSelect)reciterSelect.value=RECITER_CONFIG;
       refreshReciterInfo();
@@ -5982,9 +6547,23 @@ if(typeof ResizeObserver==='function'){
     }
     const requested = location.hash.slice(1).split(':').map(Number);
     const requestedMeta = SURAH_INDEX.find(s=>s.num===requested[0]);
-    if (pageRouteNumber) {
+    const sameSavedRoute=hadhrReload&&saved?.route===hadhrInitialRoute;
+    if (initialJuzRoute && !pageRouteNumber && initialJuzRoute<=30) {
+      openHadhrJuzAlbum(initialJuzRoute,true);
+    } else if (initialJuzRoute && pageRouteNumber && !sameSavedRoute) {
+      const row=MADANI_PAGE_INDEX[pageRouteNumber-1], first=MADANI_JUZ_INDEX[initialJuzRoute-1]?.[0];
+      if(!first||!row||!(row[0]===initialJuzRoute||row[3]===initialJuzRoute)){
+        document.documentElement.classList.add('hadhr-invalid-page');
+        document.title='Page not found | Hadhr';
+        return;
+      }
+      currentLayout='madani-v2';
+      if(layoutSelect)layoutSelect.value=currentLayout;
+      const [surah,ayah]=row[0]===initialJuzRoute?row.slice(1,3):first;
+      await loadJuz(initialJuzRoute,{resumeSurah:surah,resumeAyah:ayah,openPage:pageRouteNumber,keepPlaying:false});
+    } else if (pageRouteNumber&&!sameSavedRoute) {
       await openMadaniPage(pageRouteNumber);
-    } else if (requested.length===2 && requestedMeta && Number.isInteger(requested[1]) && requested[1]>=1 && requested[1]<=requestedMeta.ayahCount) {
+    } else if (!sameSavedRoute&&requested.length===2 && requestedMeta && Number.isInteger(requested[1]) && requested[1]>=1 && requested[1]<=requestedMeta.ayahCount) {
       await readerNavigate(requested.join(':'),'saved');
     } else if (saved && saved.surah) {
       const resumeOpts = {
@@ -5994,6 +6573,7 @@ if(typeof ResizeObserver==='function'){
         resumeAudio: saved.audio || null,
         resumeSurah: saved.surah,
         resumeAyah: saved.ayah || 1,
+        openPage: sameSavedRoute&&pageRouteNumber?pageRouteNumber:undefined,
       };
       const wantJuz = saved.browseMode === 'juz' && saved.juz != null && isLocalReciter() && LOCAL_ALHADR_AVAILABLE;
       if (wantJuz) await loadJuz(+saved.juz, resumeOpts);
@@ -6026,7 +6606,7 @@ function readerTagAyahMarker(el, v) {
   el.dataset.surah = v.surah; el.dataset.ayah = v.ayah;
   const untimed = !v.audio || v.alignmentVerified === false;
   el.classList.toggle('untimed', untimed);
-  if (untimed) el.title = 'This ayah plays without word-by-word highlighting';
+  if (untimed) el.title = v.audio ? 'This ayah plays without word-by-word highlighting' : 'Audio is unavailable for this ayah';
 }
 
 // --- repeat / loop range / sleep timer ----------------------------------------------
@@ -6101,7 +6681,7 @@ function xpSetSleep(mode) {
   else if (Number(mode) > 0) {
     const minutes = Number(mode);
     xpState.sleep = { until: Date.now() + minutes * 60000, minutes };
-    xpState.sleepTimer = setTimeout(() => { audio.pause(); xpSetSleep(null); xpToast('Sleep timer: recitation stopped'); }, minutes * 60000);
+    xpState.sleepTimer = setTimeout(() => { (hadhrExternalPlayback?.active?hadhrExternalPlayback.media:audio).pause(); xpSetSleep(null); xpToast('Sleep timer: recitation stopped'); }, minutes * 60000);
   }
   if (typeof xpRenderMenu === 'function') xpRenderMenu();
 }
@@ -6157,8 +6737,8 @@ function xpRenderMenu() {
     b.setAttribute('aria-pressed', String(on));
   }
   const r = xpState.range, parts = [];
-  if (xpState.repeat) parts.push('Repeat ' + (xpState.repeat === -1 ? 'forever' : xpState.repeat + '×'));
-  if (r) parts.push('Looping ' + r.surah + ':' + r.from + '–' + r.to);
+  if (!hadhrExternalPlayback?.active&&xpState.repeat) parts.push('Repeat ' + (xpState.repeat === -1 ? 'forever' : xpState.repeat + '×'));
+  if (!hadhrExternalPlayback?.active&&r) parts.push('Looping ' + r.surah + ':' + r.from + '–' + r.to);
   if (xpState.sleep === 'surah') parts.push('Stops at end of surah');
   else if (xpState.sleep) parts.push('Stops in ' + Math.max(1, Math.round((xpState.sleep.until - Date.now()) / 60000)) + ' min');
   document.getElementById('xpStatus').textContent = parts.join(' · ');
@@ -6199,7 +6779,8 @@ xpRenderMenu();
 // --- loading spinner and next-recording preload ------------------------------------
 const xpPreloaded = new Set(); let xpPreloadAudio = null;
 setInterval(() => {
-  const loading = (!!pendingAudioSeek && pendingAudioSeek.autoplay) || (!audio.paused && audio.readyState < 3);
+  const active=hadhrExternalPlayback?.active?hadhrExternalPlayback.media:audio;
+  const loading = (active===audio&&!!pendingAudioSeek&&pendingAudioSeek.autoplay) || (!active.paused&&active.readyState<3);
   playBtn.classList.toggle('is-loading', !!loading);
   // warm the next juz/para recording near the end of the current one, so the hand-over starts at once
   if (isLocalReciter() && LOCAL_MANIFEST && !audio.paused && audio.duration > 0 && audio.currentTime / audio.duration > 0.85) {
@@ -6219,8 +6800,7 @@ const xpHelp = document.createElement('div');
 xpHelp.className = 'xp-help'; xpHelp.hidden = true;
 loadStatusEl.after(xpHelp);
 function xpOtherReciter() {
-  return RECITERS.find(r => String(r[0]).startsWith('local_') && r[0] !== RECITER_CONFIG)
-      || RECITERS.find(r => !String(r[0]).startsWith('local_'));
+  return RECITERS.find(r => ['local_alhadr','local_para'].includes(r[0]) && r[0]!==RECITER_CONFIG && LOCAL_PACK_STATE[localPackDirFor(r[0])]!==false);
 }
 new MutationObserver(() => {
   const err = loadStatusEl.classList.contains('error') && /audio|recording|recitation|seek/i.test(loadStatusEl.textContent);
@@ -6229,8 +6809,23 @@ new MutationObserver(() => {
   const other = xpOtherReciter();
   xpHelp.replaceChildren();
   const retry = document.createElement('button'); retry.className = 'xp-row-btn'; retry.textContent = 'Try again';
-  retry.onclick = () => { loadStatusEl.classList.remove('error'); loadStatusEl.textContent = ''; xpHelp.hidden = true; jumpToVerse(Math.max(0, currentVerseIdx), true); };
+  retry.onclick = () => {
+    loadStatusEl.classList.remove('error');loadStatusEl.textContent='';xpHelp.hidden=true;
+    if(readerAudioLookupIssue){
+      const v=VERSES[currentVerseIdx];
+      loadSurah(currentSurah||v?.surah||1,{keepPlaying:false,resumeSurah:v?.surah,resumeAyah:v?.ayah});
+    } else jumpToVerse(Math.max(0,currentVerseIdx),true);
+  };
   xpHelp.append(retry);
+  const source=document.getElementById('openHadhrL2q');
+  if(source){
+    const listen=document.createElement('button');listen.className='xp-row-btn';listen.textContent='Open Listen2Quran';
+    listen.onclick=()=>{
+      document.getElementById('hadhrL2qDialog')?.addEventListener('close',()=>listen.focus(),{once:true});
+      source.click();
+    };
+    xpHelp.append(listen);
+  }
   if (other) {
     const sw = document.createElement('button'); sw.className = 'xp-row-btn'; sw.textContent = 'Listen to ' + other[1] + ' instead';
     sw.onclick = () => { xpHelp.hidden = true; loadStatusEl.classList.remove('error'); reciterSelect.value = other[0]; reciterSelect.dispatchEvent(new Event('change')); };
@@ -6280,7 +6875,7 @@ document.body.append(xpNextPage, xpPrevPage);
 xpNextPage.onclick = () => goMushafPage(1);
 xpPrevPage.onclick = () => goMushafPage(-1);
 function xpSyncPaging() {
-  const on = pageViewMode === 'page' && mushafPageCount > 0 && !document.body.classList.contains('reader-translation') && !document.body.classList.contains('immersive');
+  const on = pageViewMode !== 'scroll' && mushafPageCount > 0 && !document.body.classList.contains('reader-translation') && !document.body.classList.contains('immersive');
   document.body.classList.toggle('xp-paging', on);
   if (!on) return;
   xpPrevPage.disabled = currentPageIdx <= 0 && !(isLocalReciter() || currentSurah > 1);
@@ -6292,7 +6887,7 @@ setInterval(xpSyncPaging, 400); window.addEventListener('resize', xpSyncPaging);
   let x0 = 0, y0 = 0, t0 = 0, active = false;
   const chrome = '#readerHeader, #readerModeBar, .controls, #readerSidebar, .xp-menu, .xp-card, .word-inspector, .page-float, .xp-immersive-bar, input, select, button';
   document.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || pageViewMode !== 'page' || document.body.classList.contains('reader-translation')
+    if (e.touches.length !== 1 || !mushafPagesEl.contains(e.target) || document.querySelector('dialog[open]') || pageViewMode === 'scroll' || readerPresentation !== 'reading'
         || (e.target.closest && e.target.closest(chrome))) { active = false; return; }
     active = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
   }, { passive: true });
@@ -6306,12 +6901,12 @@ setInterval(xpSyncPaging, 400); window.addEventListener('resize', xpSyncPaging);
   };
   document.addEventListener('touchstart', e => { if (e.touches[0]) { x1 = e.touches[0].clientX; y1 = e.touches[0].clientY; } }, { passive: true });
   document.addEventListener('touchend', e => { const t = e.changedTouches[0]; finish(t ? t.clientX : x1, t ? t.clientY : y1); }, { passive: true });
-  document.addEventListener('touchcancel', () => finish(x1, y1), { passive: true });  // browser took over the gesture
+  document.addEventListener('touchcancel', () => { active = false; }, { passive: true });  // browser took over the gesture
 })();
 document.addEventListener('keydown', e => {
-  if (browseDialog.open || (e.target.closest && e.target.closest('input, select, textarea')) || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (document.querySelector('dialog[open]') || !chromeMoreEl.hidden || !document.getElementById('hadhrJuzAlbum').hidden || (e.target.closest && e.target.closest('input, select, textarea')) || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'Escape' && document.body.classList.contains('immersive')) xpSetImmersive(false);
-  if (pageViewMode !== 'page' || document.body.classList.contains('reader-translation')) return;
+  if (pageViewMode === 'scroll' || readerPresentation !== 'reading') return;
   if (e.key === 'ArrowLeft') { goMushafPage(1); e.preventDefault(); }
   if (e.key === 'ArrowRight') { goMushafPage(-1); e.preventDefault(); }
 });
@@ -6342,7 +6937,7 @@ const xpBar = document.createElement('div'); xpBar.className = 'xp-immersive-bar
 const xpBarPlay = document.createElement('button'); xpBarPlay.setAttribute('aria-label', 'Play or pause');
 const xpBarExit = document.createElement('button'); xpBarExit.textContent = '✕'; xpBarExit.setAttribute('aria-label', 'Exit full-screen reading');
 xpBar.append(xpBarPlay, xpBarExit); document.body.append(xpBar);
-const xpSyncBarPlay = () => { xpBarPlay.textContent = audio.paused ? '▶' : '❚❚'; };
+const xpSyncBarPlay = () => { xpBarPlay.textContent = (hadhrExternalPlayback?.active?hadhrExternalPlayback.media:audio).paused ? '▶' : '❚❚'; };
 audio.addEventListener('play', xpSyncBarPlay); audio.addEventListener('pause', xpSyncBarPlay); xpSyncBarPlay();
 xpBarPlay.onclick = () => playBtn.click();
 function xpSetImmersive(on) {
@@ -6361,12 +6956,15 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
   const safe = (a, f) => { try { ms.setActionHandler(a, f); } catch (_) {} };
-  safe('play', () => { if (audio.paused) playBtn.click(); });
-  safe('pause', () => audio.pause());
-  safe('previoustrack', () => prevAyahBtn.click());
-  safe('nexttrack', () => nextAyahBtn.click());
+  safe('play', () => { if ((hadhrExternalPlayback?.active?hadhrExternalPlayback.media:audio).paused) playBtn.click(); });
+  safe('pause', () => (hadhrExternalPlayback?.active?hadhrExternalPlayback.media:audio).pause());
+  safe('previoustrack', () => hadhrExternalPlayback?.active?hadhrExternalPlayback.skip(-10):prevAyahBtn.click());
+  safe('nexttrack', () => hadhrExternalPlayback?.active?hadhrExternalPlayback.skip(10):nextAyahBtn.click());
+  safe('seekbackward', detail=>{if(hadhrExternalPlayback?.active)hadhrExternalPlayback.skip(-(detail.seekOffset||10));else seekWithinRecording((audio.currentTime-(detail.seekOffset||10))*1000);});
+  safe('seekforward', detail=>{if(hadhrExternalPlayback?.active)hadhrExternalPlayback.skip(detail.seekOffset||10);else seekWithinRecording((audio.currentTime+(detail.seekOffset||10))*1000);});
   let last = '';
   setInterval(() => {
+    if(hadhrExternalPlayback?.active){last='';return;}
     const v = VERSES[currentVerseIdx]; if (!v) return;
     const key = RECITER_CONFIG + v.surah + ':' + v.ayah;
     if (key === last) return; last = key;
@@ -6378,7 +6976,7 @@ if ('mediaSession' in navigator) {
     } catch (_) {}
   }, 1000);
   audio.addEventListener('play', () => { ms.playbackState = 'playing'; });
-  audio.addEventListener('pause', () => { ms.playbackState = 'paused'; });
+  audio.addEventListener('pause', () => { if(!hadhrExternalPlayback?.active)ms.playbackState = 'paused'; });
 }
 
 // --- installable app (offline shell) --------------------------------------------------
@@ -6588,7 +7186,7 @@ const HadhrCoverage = (() => {
   };
   function setFollow(on){
     el('viewSwitch').querySelector('[data-view="'+(on?'follow':'read')+'"]').click();
-    if(on&&!audio.paused)updateHighlight();
+    if(hadhrExternalPlayback?.active)hadhrExternalPlayback.followNow();else if(on&&!audio.paused)updateHighlight();
     render();
   }
   follow.onclick=()=>setFollow(document.body.dataset.view!=='follow');
@@ -6652,11 +7250,17 @@ const HadhrCoverage = (() => {
 
 const hadhrAlbum = document.getElementById('hadhrJuzAlbum');
 let hadhrAlbumJuz=0;
-function closeHadhrJuzAlbum(focus){
+let hadhrAlbumReturnPath='/';
+function closeHadhrJuzAlbum(focus, restorePath=true){
   if(hadhrAlbum.hidden)return;
   hadhrAlbum.hidden=true;
+  if(restorePath){
+    if(location.pathname!==hadhrAlbumReturnPath)history.replaceState(history.state,'',hadhrAlbumReturnPath);
+    if(!VERSES.length&&!readerLoading)loadSurah(1,{keepPlaying:false});
+  }
   document.body.classList.remove('hadhr-album-open');
-  document.getElementById('hadhrShellTitle').textContent='Mushaf';
+  hadhrShellTitle.textContent='';
+  requestAnimationFrame(syncHadhrHeaderPage);
   if(focus)document.getElementById('readerNavToggle').focus({preventScroll:true});
   requestAnimationFrame(syncReaderChromeInsets);
 }
@@ -6665,12 +7269,25 @@ async function playHadhrAlbumPart(juz,surah,start,end){
   document.getElementById('hadhrAlbumPlay').disabled=true;
   hadhrAlbum.querySelectorAll('.hadhr-album-track').forEach(row=>row.disabled=true);
   try{
+    if(hadhrExternalPlayback?.active)await hadhrExternalPlayback.leave(false);
     if(browseMode!=='juz'||currentJuz!==juz) await loadJuz(juz,{resumeSurah:surah,resumeAyah:start,keepPlaying:false});
     const idx=VERSES.findIndex(v=>v.surah===surah&&v.ayah>=start&&v.ayah<=end&&v.audio);
     if(loadStatusEl.classList.contains('error')||idx<0)throw new Error('Audio for this passage is unavailable right now.');
-    closeHadhrJuzAlbum(false);
+    closeHadhrJuzAlbum(false,false);
+    revealPlaybackChrome(true);
+    if(browsing)exitBrowse();
+    if(followScrollMode==='off'){
+      followScrollMode='keep-up';
+      followScrollSelect.value=followScrollMode;
+      localStorage.setItem('quran-follow-scroll',followScrollMode);
+    }
+    document.querySelector('#viewSwitch [data-view="follow"]').click();
+    const v=VERSES[idx];
+    const n=+mushafPagesEl.querySelectorAll('.mushaf-page')[pageIndexForVerse(idx,1)]?.dataset.pageNum||v.page;
+    if(n)setHadhrPath(juzPagePath(juz,n));
     seekVerseStart(idx,true);
     syncPageToVerse(idx,true);
+    requestAnimationFrame(()=>scrollToPlayback(idx,true));
     document.getElementById('playBtn').focus({preventScroll:true});
   }catch(e){status.textContent=e.message||'This juz could not be loaded.';}
   finally {
@@ -6678,12 +7295,14 @@ async function playHadhrAlbumPart(juz,surah,start,end){
     hadhrAlbum.querySelectorAll('.hadhr-album-track').forEach(row=>row.disabled=false);
   }
 }
-function openHadhrJuzAlbum(juz){
+function openHadhrJuzAlbum(juz,direct=false){
   const parts=MADANI_JUZ_INDEX[juz-1];
   if(!parts?.length)return;
+  if(hadhrAlbum.hidden)hadhrAlbumReturnPath=direct?'/'+location.search:hadhrRouteKey();
+  setHadhrPath('/juz/'+juz);
   hadhrAlbumJuz=juz;
   const el=(id)=>document.getElementById(id);
-  el('hadhrShellTitle').textContent='Juz';
+  hadhrShellTitle.textContent='Juz '+juz;
   el('hadhrAlbumTitle').textContent='Juz '+juz;
   el('hadhrAlbumArtNumber').textContent=juz;
   el('hadhrAlbumReciter').textContent=RECITERS.find(row=>row[0]===RECITER_CONFIG)?.[1]||'Quran recitation';
@@ -6707,6 +7326,54 @@ function openHadhrJuzAlbum(juz){
   scrollTo(0,0);
   el('hadhrAlbumTitle').focus({preventScroll:true});
 }
+// In scroll view, share the printed page in the viewport rather than the
+// selection used by single-page mode. Updating the route never seeks audio.
+function hadhrVisiblePrintedPage(){
+  const y=Math.min(innerHeight*.35,250);
+  for(const page of mushafPagesEl.querySelectorAll('.mushaf-page[data-page-num]')){
+    const r=page.getBoundingClientRect();
+    if(r.height&&r.top<=y&&r.bottom>y)return +page.dataset.pageNum||0;
+  }
+  return 0;
+}
+function syncHadhrHeaderPage(){
+  if(document.body.classList.contains('hadhr-album-open'))return;
+  let page=hadhrVisiblePrintedPage();
+  if(!page&&readerPresentation!=='reading'){
+    const y=Math.min(innerHeight*.35,250);
+    const verse=[...mushafPagesEl.querySelectorAll('.qv[data-surah][data-ayah]')].find(el=>{
+      const r=el.getBoundingClientRect();return r.height&&r.top<=y&&r.bottom>y;
+    });
+    if(verse)page=VERSES[findVerseIdx(+verse.dataset.surah,+verse.dataset.ayah)]?.page;
+  }
+  page=page||currentMadaniPageRoute()||VERSES[currentVerseIdx]?.page;
+  if(Number.isInteger(+page)&&+page>0){
+    const label='Page '+page;
+    if(hadhrShellTitle.textContent!==label)hadhrShellTitle.textContent=label;
+  }
+}
+let headerPageTimer=0;
+function scheduleHadhrHeaderPage(){
+  clearTimeout(headerPageTimer);
+  headerPageTimer=setTimeout(syncHadhrHeaderPage,180);
+}
+window.addEventListener('scroll',scheduleHadhrHeaderPage,{passive:true});
+window.addEventListener('resize',scheduleHadhrHeaderPage,{passive:true});
+if(typeof ResizeObserver==='function')new ResizeObserver(scheduleHadhrHeaderPage).observe(mushafPagesEl);
+hadhrReaderReady.then(scheduleHadhrHeaderPage);
+let juzRouteFrame=0;
+window.addEventListener('scroll',()=>{
+  if(browseMode!=='juz'||readerLoading||!hadhrAlbum.hidden
+      ||readerPresentation!=='reading'||!/^\/juz\/\d+\/page\//i.test(location.pathname))return;
+  clearTimeout(juzRouteFrame);
+  juzRouteFrame=setTimeout(()=>{
+    juzRouteFrame=0;
+    if(browseMode!=='juz'||readerLoading||!hadhrAlbum.hidden||readerPresentation!=='reading'
+        ||!/^\/juz\/\d+\/page\//i.test(location.pathname))return;
+    const n=hadhrVisiblePrintedPage(), row=MADANI_PAGE_INDEX[n-1];
+    if(row&&(row[0]===currentJuz||row[3]===currentJuz))setHadhrPath(juzPagePath(currentJuz,n));
+  },180);
+},{passive:true});
 document.getElementById('hadhrAlbumBack').addEventListener('click',()=>closeHadhrJuzAlbum(true));
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!document.getElementById('readerSidebar').open&&!hadhrAlbum.hidden)closeHadhrJuzAlbum(true);
@@ -6719,6 +7386,523 @@ reciterSelect.addEventListener('change',()=>{
 });
 
 
+</script>
+<dialog id="hadhrL2qDialog" lang="en" dir="ltr" aria-labelledby="hadhrL2qTitle">
+  <div class="l2q-head"><h2 id="hadhrL2qTitle">Choose a reciter</h2><form method="dialog"><button type="submit" aria-label="Close Listen2Quran">Close</button></form></div>
+  <p class="l2q-note">Plays in the Hadhr player. Word highlighting is available where Listen2Quran supplies matching timings.</p>
+  <label>Reciter<select id="hadhrL2qReciter" disabled></select></label>
+  <label>Surah<select id="hadhrL2qSurah" disabled></select></label>
+  <p id="hadhrL2qCoverage"></p>
+  <button type="button" id="hadhrL2qPlay" disabled>Play surah</button>
+  <button type="button" id="hadhrL2qLocal" hidden>Back to Hadhr audio</button>
+  <p id="hadhrL2qStatus" role="status"></p>
+  <a href="https://listen2quran.app/api/" target="_blank" rel="noopener noreferrer">Audio provided by Listen2Quran</a>
+</dialog>
+<audio id="hadhrL2qAudio" preload="none" hidden></audio>
+<script id="hadhr-l2q-script">
+(() => {
+  'use strict';
+  const API = 'https://listen2quraan.pages.dev';
+  const get = id => document.getElementById(id);
+  const dialog=get('hadhrL2qDialog'), open=get('openHadhrL2q'), reciter=get('hadhrL2qReciter'),
+    surah=get('hadhrL2qSurah'), play=get('hadhrL2qPlay'), player=get('hadhrL2qAudio'),
+    status=get('hadhrL2qStatus'), coverage=get('hadhrL2qCoverage'), base=get('player');
+  const source=get('hadhrL2qDockSource'),local=get('hadhrL2qLocal');
+  let catalog=null,request=null,preferred=1,selection=null,launcher=null,localPosition=null,frame=0,lit=null,litKey='',blockedUntil=0,lastFollowCheck=-Infinity,lastSave=-Infinity;
+  function streamPositions(){
+    try{const x=JSON.parse(localStorage.getItem(HADHR_STREAM_POSITIONS)||'[]');return Array.isArray(x)?x.slice(0,48):[];}catch(_){return [];}
+  }
+  function savedStreamPosition(slug,number){
+    const v=streamPositions().find(x=>x?.slug===slug&&x.number===number);
+    return v&&!v.ended&&Number.isFinite(v.seconds)&&v.seconds>0&&v.seconds<=86400?v.seconds:null;
+  }
+  function rememberExternal(force=false,explicitSeconds=null){
+    const e=selection;
+    if(!e||(!force&&performance.now()-lastSave<850))return;
+    if(explicitSeconds==null&&(e.restoreAt!=null||e.awaiting||player.seeking||player.readyState<1))return;
+    const seconds=explicitSeconds??player.currentTime;
+    if(!Number.isFinite(seconds)||seconds<0||seconds>86400)return;
+    // An interrupted stream may briefly report 0 while the browser releases its decoder.
+    // Only a deliberate restart/seek or a genuinely new track gets to replace a checkpoint with zero.
+    if(explicitSeconds==null&&seconds<.25&&(e.lastClock??0)>2&&!player.ended)return;
+    e.lastClock=seconds;lastSave=performance.now();
+    try{
+      const row={slug:e.slug,number:e.number,seconds:+seconds.toFixed(3),route:hadhrRouteKey(),ended:player.ended};
+      localStorage.setItem(HADHR_LAST_STREAM,JSON.stringify(row));
+      const next=[row,...streamPositions().filter(x=>x&&(x.slug!==row.slug||x.number!==row.number))].slice(0,48);
+      localStorage.setItem(HADHR_STREAM_POSITIONS,JSON.stringify(next));
+    }catch(_){}
+  }
+  function clearExternalMemory(){try{localStorage.removeItem(HADHR_LAST_STREAM);}catch(_){}}
+  const timingCache=new Map();
+  function stopPaint(){lit?.classList.remove('active-word');lit=null;litKey='';}
+  function norm(word){return String(word??'').normalize('NFKC').replace(/[\p{M}\u0640\u0670]/gu,'').replace(/ٱ/g,'ا').replace(/ى/g,'ي').trim();}
+  function decode(json,n){
+    if(Array.isArray(json.words)&&json.surah===n)return json.words.map(w=>w.slice(0,4));
+    const out=[];
+    for(const [a,start,words] of json.surahs?.find(x=>x.s===n)?.a??[])
+      for(const [w,off,dur] of words)if(dur>0)out.push([a,w,(start+off)*10,(start+off+dur)*10]);
+    return out;
+  }
+  function timingRequest(n,slug){
+    const key=slug+':'+n;
+    if(timingCache.has(key))return timingCache.get(key);
+    const getJSON=async path=>{
+      const r=await fetch(API+path,{signal:AbortSignal.timeout(12000)});
+      if(!r.ok)throw Error('Timing data unavailable');return r.json();
+    };
+    const task=Promise.all([getJSON('/timing/'+slug+'/'+String(n).padStart(3,'0')),getJSON('/api/v1/text/'+n+'.json')])
+      .then(([timing,text])=>({rows:decode(timing,n),text:text.data?.surah===n?new Map(text.data.ayahs):new Map()}))
+      .catch(e=>{timingCache.delete(key);throw e;});
+    if(timingCache.size>=12)timingCache.delete(timingCache.keys().next().value);
+    timingCache.set(key,task);return task;
+  }
+  async function prepare(entry){
+    if(entry.state!=='loading')return;
+    try{
+      const data=await timingRequest(entry.number,entry.slug);
+      if(selection!==entry)return;
+      if(!data.rows.length||!data.text.size)throw Error('No word timing rows');
+      if(!localPosition){
+        const v=VERSES[currentVerseIdx];
+        localPosition={reciter:RECITER_CONFIG,browseMode,juz:currentJuz,surah:v?.surah||currentSurah,ayah:v?.ayah||1,position:base.currentTime,audio:readerAudioName(v?.audio||''),view:experience,presentation:readerPresentation,page:currentMadaniPageRoute(),y:window.scrollY};
+      }
+      // Load the selected surah through Hadhr's QUSX reader, not the provider's display text.
+      if(browseMode!=='surah'||currentSurah!==entry.number||readerLoading)
+        await loadSurah(entry.number,{keepPlaying:false});
+      if(selection!==entry)return;
+      const words=new Map(),verses=new Map();
+      for(const v of VERSES)if(v.surah===entry.number){
+        const ref=data.text.get(v.ayah),own=v.qusxWords;
+        if(!Array.isArray(ref)||!Array.isArray(own)||!own.length||own.length!==ref.length)continue;
+        if(own.every((word,i)=>ref[i][0]===i+1&&norm(word)&&[norm(ref[i][1]),norm(ref[i][2])].includes(norm(word))))verses.set(v.ayah,own.length);
+      }
+      const rows=data.rows.filter(w=>w.length===4&&w.every(Number.isFinite)&&Number.isInteger(w[0])&&Number.isInteger(w[1])&&w[1]>0&&w[1]<= (verses.get(w[0])||0)&&w[2]>=0&&w[3]>w[2]).sort((a,b)=>a[2]-b[2]);
+      if(!rows.length)throw Error('No verified word matches');
+      for(const w of rows)if(!words.has(w[0]+':'+w[1]))words.set(w[0]+':'+w[1],w);
+      entry.rows=rows;entry.words=words;entry.state='timed';
+      document.body.classList.add('hadhr-l2q-timed');
+      get('viewSwitch').querySelector('[data-view="follow"]')?.click();
+    }catch(e){if(selection===entry)entry.state='unavailable';}
+    if(selection===entry){resumeEntry(entry);paint();if(entry.restored)followNow();tick();rememberExternal(true);}
+  }
+  function anchorNow(){
+    if(!selection)return hadhrLocalAnchor();
+    const entry=selection,rows=entry.rows||[],ms=player.currentTime*1000;
+    const current=activeAt(rows,ms);
+    let nearby=current;
+    if(!nearby&&rows.length){
+      let lo=0,hi=rows.length;
+      while(lo<hi){const m=(lo+hi)>>>1;if(rows[m][2]<=ms)lo=m+1;else hi=m;}
+      const prior=rows[lo-1],next=rows[lo];
+      if(prior&&ms-prior[3]<=2000)nearby=prior;
+      else if(next&&next[2]-ms<=2000)nearby=next;
+    }
+    if(nearby)entry.lastAnchor={ayah:nearby[0],word:current?.[1]??null};
+    const last=entry.lastAnchor||entry.switchAnchor;
+    return {surah:entry.number,ayah:last?.ayah??null,word:last?.word??null,playing:!player.paused||!!entry.awaiting&&entry.auto,source:entry.slug};
+  }
+  async function changeLocal(value){
+    const anchor=anchorNow();
+    if(selection&&anchor?.ayah==null&&player.currentTime>2){
+      xpToast('This recording has no word timings. Hadhr cannot match the current ayah.');
+      reciterSelect.value=RECITER_CONFIG;
+      return;
+    }
+    if(selection)await leave(false);
+    reciterSelect.value=value;
+    const fallback=anchor&&{...anchor,ayah:anchor.ayah||1};
+    await changeHadhrLocalReciter(fallback);
+  }
+  function resumeEntry(entry){
+    if(selection!==entry||!entry.awaiting||entry.state==='loading'||player.readyState<1)return;
+    entry.awaiting=false;
+    const a=entry.switchAnchor;
+    const match=a&&(a.word?entry.words?.get(a.ayah+':'+a.word):null);
+    const row=match||(a&&entry.rows?.find(w=>w[0]===a.ayah));
+    if(row){
+      jump(row[2]/1000);
+      if(!match&&a.word)xpToast('Resumed at the start of the same ayah.');
+    }else if(a?.ayah!=null&&(a.ayah!==1||a.word>1)){
+      xpToast('No matching timing for this ayah. Press Play to start the surah.');
+      paint();return;
+    }
+    if(entry.auto)player.play().catch(failed);
+    paint();
+  }
+  document.addEventListener('click',ev=>{
+    if(!selection||!mushafPagesEl.contains(ev.target))return;
+    if(ev.target.closest('.bismillah')){ev.stopImmediatePropagation();if(experience==='follow')xpToast('No matching timing for this opening.');return;}
+    const el=ev.target.closest('.word[data-surah][data-ayah][data-word]');
+    if(!el)return;
+    if(!selection.words?.has(el.dataset.ayah+':'+el.dataset.word)||String(selection.number)!==el.dataset.surah){
+      if(experience==='follow')xpToast('No matching word timing for this passage.');
+      ev.stopImmediatePropagation();return;
+    }
+    const v=VERSES.find(v=>v.surah===+el.dataset.surah&&v.ayah===+el.dataset.ayah);
+    ev.preventDefault();ev.stopImmediatePropagation();playWord(v,+el.dataset.word);
+  },true);
+  function activeAt(rows,ms){
+    let l=0,h=rows.length;
+    while(l<h){const m=(l+h)>>>1;if(rows[m][2]<=ms)l=m+1;else h=m;}
+    const row=rows[l-1];
+    return row&&ms<row[3]?row:null;
+  }
+  function highlight(force=false){
+    const e=selection;
+    if(e?.state!=='timed'||readerLoading||player.seeking||player.ended||player.error||experience!=='follow'){stopPaint();return;}
+    const row=activeAt(e.rows,player.currentTime*1000);
+    const key=row?e.number+':'+row[0]+':'+row[1]:'';
+    if(!key){stopPaint();return;}
+    const same=key===litKey&&lit?.isConnected&&lit.classList.contains('active-word');
+    if(!same){
+      stopPaint();
+      const target=readerPlaybackSurface()?.querySelector('.word[data-surah="'+e.number+'"][data-ayah="'+row[0]+'"][data-word="'+row[1]+'"]');
+      if(!target)return;
+      lit=target;litKey=key;target.classList.add('active-word');
+    }
+    const now=performance.now();
+    if((player.paused&&!force)||followScrollMode==='off'||(!force&&now<blockedUntil))return;
+    if(!force&&same&&now-lastFollowCheck<70)return;
+    lastFollowCheck=now;
+    const page=lit.closest('.mushaf-page');
+    const placeholder=page?.querySelector('.mushaf-font-placeholder');
+    if(placeholder){
+      placeholder.classList.remove('mushaf-font-placeholder');
+      placeholder.textContent='Showing readable Arabic while the Madani font loads.';
+      watchMushafPageFont(page);
+    }
+    const r=lit.getBoundingClientRect();
+    if(!r.height)return;
+    const header=get('readerHeader')?.getBoundingClientRect();
+    const readingBar=get('readerModeBar');
+    const stickyReadingBar=readingBar&&getComputedStyle(readingBar).position==='sticky'?readingBar.getBoundingClientRect().bottom:0;
+    const high=Math.max(0,header?.bottom||0,stickyReadingBar)+12;
+    const dock=document.querySelector('.controls')?.getBoundingClientRect();
+    const low=Math.max(high+30,Math.min(innerHeight,dock?.top>high?dock.top:innerHeight)-18);
+    if(r.top>=high&&r.bottom<=low)return;
+    const desired=followScrollMode==='nearest'
+      ? (r.top<high?high+4:Math.max(high,low-r.height-4))
+      : high+(low-high)*.28;
+    window.scrollBy({top:r.top-desired,behavior:'instant'});
+  }
+  function followNow(){blockedUntil=0;lastFollowCheck=-Infinity;highlight(true);}
+  function tick(){
+    cancelAnimationFrame(frame);frame=0;highlight();
+    if(selection?.state==='timed'&&!player.paused&&!player.ended&&!player.error)frame=requestAnimationFrame(tick);
+  }
+  for(const event of ['wheel','touchmove'])mushafPagesEl.addEventListener(event,()=>{blockedUntil=performance.now()+1800;},{passive:true});
+  function playWord(v,w){
+    const e=selection;
+    const row=v?.surah===e?.number&&(w==null?e.rows?.find(x=>x[0]===v.ayah):e.words?.get(v.ayah+':'+w));
+    if(!row){xpToast('No matching word timing for this passage.');return;}
+    readerStopGloss();jump(row[2]/1000);player.play().catch(failed);
+  }
+  const clock=(a)=>Number.isFinite(a.duration)?a.duration:0;
+  function paint(){
+    if(!selection)return;
+    const n=get('recordingName'),j=get('recordingJuz'),s=get('recordingSurah');
+    const dockName=selection.slug==='husary'?'Al-Husary':selection.name;
+    if(n.textContent!==dockName){n.textContent=dockName;n.lang='';}
+    const badge=selection.state==='timed'?'':selection.state==='loading'?'Loading word timings':'Audio only';
+    n.title=selection.name+' · '+selection.surah+' · Listen2Quran';
+    if(j.textContent!==badge){j.textContent=badge;j.lang='en';j.dir='ltr';}
+    j.hidden=!badge;
+    highlight();
+    if(s.textContent!==selection.surah){s.textContent=selection.surah;s.title=selection.surah;}
+    s.hidden=hadhrDockReadingLabels(selection.surah,0).surahShown;
+    const d=clock(player);
+    if(!userSeeking){seek.value=d?player.currentTime/d*1000:0;paintHadhrTimeline();}
+    curTimeEl.textContent=fmtTime(player.currentTime*1000);
+    totTimeEl.textContent=fmtTime(d*1000);
+    syncHadhrPlayButton();xpSyncBarPlay();
+    try{navigator.mediaSession.playbackState=player.paused?'paused':'playing';}catch(_){}
+  }
+  function jump(seconds){
+    const d=clock(player);
+    if(d>0)player.currentTime=Math.max(0,Math.min(d,seconds));
+    paint();
+  }
+  function failed(){
+    if(selection){paint();xpToast('Listen2Quran could not play. Try Play again or choose another recording.');}
+  }
+  function toggle(){
+    if(!selection||selection.awaiting)return;
+    if(player.paused||player.ended){
+      const e=selection,d=clock(player);
+      if(player.ended||(d>0&&player.currentTime>=d-.08)){jump(0);rememberExternal(true,0);}
+      else if((e.lastClock??0)>2&&player.currentTime<.25){jump(e.lastClock);}
+      player.play().catch(()=>{if(selection===e)failed();});
+    }
+    else player.pause();
+  }
+  function stopStream(){
+    player.pause();
+    if(player.hasAttribute('src')){player.removeAttribute('src');player.load();}
+  }
+  async function leave(restore=false){
+    if(!selection)return;
+    const previous=localPosition;localPosition=null;
+    selection=null;clearExternalMemory();stopStream();stopPaint();cancelAnimationFrame(frame);
+    document.body.classList.remove('hadhr-l2q-timed');
+    if(restore&&previous&&previous.reciter===RECITER_CONFIG){
+      const opts={resumeSurah:previous.surah,resumeAyah:previous.ayah,resumeAt:previous.position,resumeAudio:previous.audio,keepPlaying:false,openPage:previous.page||undefined};
+      if(previous.browseMode==='juz'&&previous.juz)await loadJuz(previous.juz,opts);
+      else await loadSurah(previous.surah,opts);
+      if(selection)return;
+      if(previous.presentation!=='reading')readerSwitchPresentation(previous.presentation);
+      experienceButtons[previous.view]?.click();
+      if(!previous.page)window.scrollTo({top:previous.y,behavior:'instant'});
+    }
+    document.body.classList.remove('hadhr-l2q-active');local.hidden=true;
+    const j=get('recordingJuz');j.lang='ar';j.dir='rtl';
+    syncHadhrRecordingIdentity();hadhrDockRefreshMedia();hadhrScheduleDockContext();
+    const d=clock(base);seek.value=d?base.currentTime/d*1000:0;paintHadhrTimeline();
+    curTimeEl.textContent=fmtTime(base.currentTime*1000);totTimeEl.textContent=fmtTime(d*1000);
+    syncHadhrPlayButton();xpSyncBarPlay();xpRenderMenu();
+  }
+  hadhrExternalPlayback={get active(){return !!selection;},media:player,toggle,paint,playWord,changeLocal,followNow,navigateSurah,leave,
+    park(){if(selection)selection.auto=false;player.pause();rememberExternal(true);},
+    skip:seconds=>{const d=clock(player);if(d>0){jump(player.currentTime+seconds);rememberExternal(true,player.currentTime);}},
+    seekFraction:part=>{const d=clock(player);if(d>0){jump(part*d);rememberExternal(true,player.currentTime);}},
+    rate:r=>{player.playbackRate=r;}
+  };
+  const surahNumber = n => Number.isInteger(n) && n>=1 && n<=114;
+  function readCatalog() {
+    if(catalog) return Promise.resolve(catalog);
+    return request ??= (async()=>{
+      const response=await fetch(API+'/api/v1/catalog.json',{signal:AbortSignal.timeout(10000)});
+      if(!response.ok) throw Error('HTTP '+response.status);
+      const data=await response.json();
+      const reciters=(Array.isArray(data.reciters)?data.reciters:[]).filter(row =>
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug) &&
+        typeof row.name_en==='string' &&
+        (Array.isArray(row.stream_available_surahs)||Array.isArray(row.available_surahs))
+      ).map(row=>({
+        slug:row.slug,
+        name:row.name_en,
+        tradition:typeof row.rewayah==='string'?row.rewayah:'',
+        stream:[...new Set((Array.isArray(row.stream_available_surahs)?row.stream_available_surahs:[]).filter(surahNumber))],
+        masters:[...new Set((Array.isArray(row.available_surahs)?row.available_surahs:[]).filter(surahNumber))],
+        timed:new Set((Array.isArray(row.timing_available_surahs)?row.timing_available_surahs:[]).filter(surahNumber)),
+        main:row.is_default===true
+      })).map(row=>({...row,
+        flac:!row.stream.length,
+        available:(row.stream.length?row.stream:row.masters).sort((a,b)=>a-b)
+      })).filter(row=>row.available.length);
+      if(!reciters.length) throw Error('No streams listed');
+      const names=new Map((Array.isArray(data.suwar)?data.suwar:[])
+        .filter(item=>surahNumber(item.number)&&typeof item.name_en==='string')
+        .map(item=>[item.number,item.name_en]));
+      return catalog={reciters,names};
+    })().finally(()=>{request=null;});
+  }
+  const locals=()=>RECITERS.map(([slug,name])=>({slug,name,local:true,available:Array.from({length:114},(_,i)=>i+1)}));
+  const selected=()=>[...locals(),...(catalog?.reciters||[])].find(row=>row.slug===reciter.value);
+  const fillChoices=old=>{
+    const entries=[...locals(),...(catalog?.reciters||[])];
+    reciter.replaceChildren(...entries.map(row=>new Option(row.name+(row.local?' · Hadhr':row.flac?' · FLAC only':''),row.slug)));
+    reciter.value=entries.some(row=>row.slug===old)?old:RECITER_CONFIG;
+    reciter.disabled=false;chooseSurahs();
+  };
+  function streamSupported(row) {
+    return !row?.flac || !!(player.canPlayType('audio/flac')||player.canPlayType('audio/x-flac'));
+  }
+  function chooseSurahs() {
+    const row=selected();
+    if(!row)return;
+    if(row.local){
+      surah.replaceChildren(new Option((SURAH_INDEX.find(x=>x.num===preferred)?.name||'Current surah'),String(preferred)));
+      surah.disabled=true;coverage.textContent='Continues at your current ayah.';
+      status.textContent='';play.textContent='Switch reciter';play.disabled=false;return;
+    }
+    surah.replaceChildren(...row.available.map(n=>new Option(n+'. '+(catalog.names.get(n)||('Surah '+n)),String(n))));
+    const exact=row.available.includes(preferred);
+    if(!exact)surah.prepend(new Option("Choose a different surah",""));
+    surah.value=exact?String(preferred):"";
+    coverage.textContent=row.available.length===114?'All 114 surahs available.':row.available.length+' of 114 surahs available.';
+    const supported=streamSupported(row);
+    status.textContent=!supported?'This browser does not support FLAC. Choose another reciter.':
+      exact?'':'The requested surah is not available for this reciter.';
+    if(supported&&exact&&!row.timed.has(Number(surah.value)))status.textContent='Audio only. Word timings are not supplied for this surah.';
+    play.textContent=selection||preferred===hadhrLocalAnchor()?.surah?'Switch reciter':'Play surah';
+    surah.disabled=false;
+    play.disabled=!supported||!exact;
+  }
+  const choose=async(event)=>{
+    launcher=event.currentTarget;
+    preferred=selection?.number||VERSES[currentVerseIdx]?.surah||currentSurah||1;
+    const old=selection?.slug||(launcher===source?RECITER_CONFIG:reciter.value)||RECITER_CONFIG;
+    local.hidden=!selection;
+    if(!chromeMoreEl.hidden)chromeMoreBtn.click();
+    dialog.showModal();
+    fillChoices(old);
+    if(catalog)return;
+    status.textContent='Loading more reciters.';
+    try {
+      await readCatalog();
+      if(!dialog.open)return;
+      fillChoices(reciter.value);
+    } catch { if(dialog.open)status.textContent='More reciters could not load. Al-Hadr and Para are still available.'; }
+  };
+  open.addEventListener('click',choose);
+  source.addEventListener('click',choose);
+  reciter.addEventListener('change',chooseSurahs);
+  surah.addEventListener('change',()=>{const n=Number(surah.value),row=selected();if(!row?.available.includes(n))return;preferred=n;play.disabled=!streamSupported(row);if(!play.disabled)status.textContent=row.timed?.has(preferred)?'':'Audio only. Word timings are not supplied for this surah.';});
+  play.addEventListener('click',()=>{
+    const row=selected(), n=Number(surah.value);
+    if(!row?.available.includes(n)||!streamSupported(row))return;
+    if(row.local){
+      if(!selection&&row.slug===RECITER_CONFIG){dialog.close('play');return;}
+      if(selection&&anchorNow()?.ayah==null&&player.currentTime>2){status.textContent='No timing for this recording. Use Back to Hadhr audio to restore your saved place.';return;}
+      changeLocal(row.slug).catch(()=>xpToast('Could not switch reciter.'));
+      dialog.close('play');return;
+    }
+    const now=anchorNow();
+    if(selection&&now?.source===row.slug&&now.surah===n){dialog.close('play');return;}
+    const same=now?.surah===n;
+    const a=same&&now.ayah!=null?now:null;
+    const auto=!same||!selection&&launcher!==source||!!now?.playing;
+    if(same&&(a?.ayah>1||a?.word>1)&&!row.timed.has(n)){
+      status.textContent='This recording has no word timings, so it cannot resume at your place. Choose a timed reciter or another surah.';return;
+    }
+    if(selection&&same&&now.ayah==null&&player.currentTime>2){
+      status.textContent='The current recording has no word timings. Hadhr cannot match the current ayah.';return;
+    }
+    const checkpoint=!a?savedStreamPosition(row.slug,n):null;
+    startStream(row,n,{anchor:a,auto,restoreAt:checkpoint});
+    dialog.close('play');
+  });
+  async function navigateSurah(n,ayah=null){
+    if(!surahNumber(n))throw Error('Choose a valid surah.');
+    const current=selection;if(!current)return;
+    const row=catalog?.reciters.find(r=>r.slug===current.slug);
+    if(!row?.available.includes(n)||!streamSupported(row))throw Error('This reciter does not have that surah.');
+    if(ayah&&(!Number.isInteger(ayah)||ayah<1||ayah>(SURAH_INDEX.find(s=>s.num===n)?.ayahCount||0)))throw Error('Choose a valid ayah.');
+    if(n===current.number&&!ayah)return;
+    if(n===current.number&&ayah){
+      const target=current.rows?.find(w=>w[0]===ayah);
+      if(!target)throw Error('No matching audio timing for that ayah.');
+      jump(target[2]/1000);rememberExternal(true,player.currentTime);followNow();return;
+    }
+    if(ayah>1&&!row.timed.has(n))throw Error('No matching audio timing for that ayah.');
+    const playing=!player.paused||current.awaiting&&current.auto;
+    const anchor=ayah?{ayah,word:null}:null;
+    const checkpoint=anchor?null:savedStreamPosition(row.slug,n);
+    // Start the recording selected in Browse, never the previous surah's audio.
+    startStream(row,n,{anchor,restoreAt:checkpoint,auto:playing});
+    if(!row.timed.has(n))await loadSurah(n,{keepPlaying:false});
+  }
+  function startStream(row,n,{anchor=null,auto=false,restoreAt=null}={}){
+    if(!selection)saveAudioCheckpoint();else rememberExternal(true);
+    clearTimeout(resumeSaveTimer);cancelPendingAudioSeek();cancelTapWordStop();readerStopGloss();base.pause();
+    if(browsing)exitBrowse();
+    stopStream();
+    const entry=selection={name:row.name,slug:row.slug,number:n,surah:catalog.names.get(n)||('Surah '+n),
+      state:row.timed.has(n)?'loading':'unavailable',switchAnchor:anchor,awaiting:!!anchor&&row.timed.has(n),auto,restoreAt,restored:restoreAt!=null};
+    document.body.classList.remove('hadhr-l2q-timed');stopPaint();
+    document.body.classList.add('hadhr-l2q-active');source.hidden=false;
+    player.src=API+(row.flac?'/audio/flac/':'/audio/')+row.slug+'/'+String(n).padStart(3,'0');
+    player.playbackRate=base.playbackRate;
+    clearHighlights();readerStopHighlightClock();revealPlaybackChrome();paint();xpRenderMenu();
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:selection.surah,artist:selection.name,album:'Listen2Quran'});}catch(_){}
+    const src=player.src;
+    if(restoreAt!=null)rememberExternal(true,restoreAt);
+    else if(!entry.awaiting)rememberExternal(true,0);
+    if(entry.awaiting||restoreAt!=null||!entry.auto)player.load();
+    else player.play().catch(()=>{if(player.src===src)failed();});
+    prepare(entry);
+  }
+  const rememberedAtBoot=hadhrSavedExternal();
+  hadhrReaderReady.then(async()=>{
+    const s=rememberedAtBoot;
+    if(!s||selection||dialog.open||!base.paused)return;
+    const explicit=initialJuzRoute||pageRouteNumber||location.hash||LOCAL_PACK_OVERRIDE||hadhrInitialRoute.startsWith('/p');
+    if(explicit&&!(hadhrReload&&s.route===hadhrInitialRoute))return;
+    try{
+      await readCatalog();
+      if(selection||dialog.open||!base.paused)return;
+      const r=catalog.reciters.find(x=>x.slug===s.slug);
+      if(!r?.available.includes(s.number)||!streamSupported(r)){
+        xpToast('Your saved recitation is unavailable. Hadhr audio is ready.');return;
+      }
+      startStream(r,s.number,{restoreAt:s.seconds});
+    }catch(_){xpToast('Could not load your saved reciter. Hadhr audio is ready.');}
+  });
+  for(const event of ['loadedmetadata','durationchange','timeupdate','play','pause','seeked','ended','waiting'])player.addEventListener(event,paint);
+  player.addEventListener('timeupdate',()=>rememberExternal());
+  for(const event of ['pause','seeked','ended'])player.addEventListener(event,()=>rememberExternal(true));
+  window.addEventListener('pagehide',()=>rememberExternal(true));
+  document.addEventListener('freeze',()=>rememberExternal(true));
+  window.addEventListener('pageshow',()=>{if(selection)paint();});
+  window.addEventListener('beforeunload',()=>rememberExternal(true));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberExternal(true);});
+  player.addEventListener('seeked',()=>{if(selection?.restored)followNow();else if(selection&&!player.paused)highlight();});
+  player.addEventListener('loadedmetadata',()=>{
+    const e=selection;
+    if(e?.restoreAt!=null){
+      const t=e.restoreAt;e.restoreAt=null;
+      jump(t);if(!player.seeking)rememberExternal(true);
+      if(e.auto)player.play().catch(()=>{if(selection===e)failed();});
+      return;
+    }
+    if(e)resumeEntry(e);
+  });
+  player.addEventListener('ended',()=>{if(xpState.sleep==='surah')xpSetSleep(null);});
+  player.addEventListener('playing',()=>{base.pause();revealPlaybackChrome(true);paint();tick();});
+  player.addEventListener('error',()=>{if(player.hasAttribute('src'))failed();});
+  base.addEventListener('play',()=>leave());
+  local.addEventListener('click',()=>{leave(true).catch(()=>xpToast('Could not restore the previous recording.'));dialog.close('local');});
+  dialog.addEventListener('keydown',event=>event.stopPropagation());
+  dialog.addEventListener('close',()=>{
+    const returnValue=dialog.returnValue;
+    dialog.returnValue='';
+    if(returnValue==='play'||returnValue==='local')playBtn.focus();
+    else if(launcher===source&&!source.hidden)source.focus();
+    else chromeMoreBtn.focus();
+  });
+})();
+</script>
+<style id="hadhrEarlyMushafStyles">
+  #hadhrEarlyMushafs{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(29rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow:auto;background:var(--surface,var(--bg));color:var(--text);border:1px solid var(--border);border-radius:14px;padding:1.1rem;font:1rem/1.5 system-ui,sans-serif;text-align:start}
+  #hadhrEarlyMushafs::backdrop{background:rgba(0,0,0,.5)}
+  #hadhrEarlyMushafs header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  #hadhrEarlyMushafs h2,#hadhrEarlyMushafs h3{margin:0;font-size:1rem}
+  #hadhrEarlyMushafs p{margin:.35rem 0 .55rem}
+  #hadhrEarlyMushafs article{padding:.75rem 0;border-top:1px solid var(--border)}
+  #hadhrEarlyMushafs .hadhr-facsimile-links{display:flex;gap:.3rem 1rem;flex-wrap:wrap;align-items:center}
+  #hadhrEarlyMushafs a{color:inherit;text-decoration:underline;text-underline-offset:.15em;display:inline-block;padding:.35rem 0}
+  #hadhrEarlyMushafs button{background:transparent;color:inherit;border:1px solid var(--border);border-radius:7px;min-height:40px;padding:.35rem .65rem;font:inherit;cursor:pointer}
+</style>
+<dialog id="hadhrEarlyMushafs" lang="en" dir="ltr" aria-labelledby="hadhrEarlyMushafsTitle">
+  <header><h2 id="hadhrEarlyMushafsTitle">Early Mushafs</h2><form method="dialog"><button type="submit">Close</button></form></header>
+  <p>Surviving fragments, not complete Mushafs. Radiocarbon dates refer to the parchment, not the ink.</p>
+  <article>
+    <h3>Birmingham Qur'an</h3>
+    <p>Cadbury Research Library &middot; Mingana Islamic Arabic 1572a. Two leaves contain parts of Surahs 18&ndash;20. Parchment: 568&ndash;645 CE (95.4% probability).</p>
+    <div class="hadhr-facsimile-links">
+      <a href="https://www.flickr.com/photos/cadburyresearchlibrary/albums/72157655161018888" target="_blank" rel="noopener noreferrer">See the library scans</a>
+      <a href="https://www.birmingham.ac.uk/facilities/cadbury/birmingham-quran-mingana-collection/birmingham-quran/faqs" target="_blank" rel="noopener noreferrer">About this fragment</a>
+    </div>
+  </article>
+  <article>
+    <h3>T&uuml;bingen Qur'an fragment</h3>
+    <p>University Library T&uuml;bingen &middot; Ma VI 165. The catalogue gives a span from 17:37 to 36:57. Parchment: 649&ndash;675 CE (over 95% probability).</p>
+    <div class="hadhr-facsimile-links">
+      <a href="https://opendigi.ub.uni-tuebingen.de/opendigi/MaVI165" target="_blank" rel="noopener noreferrer">See the library scans</a>
+      <a href="https://uni-tuebingen.de/uploads/media/14-11-10Koranhandschrift_UB_Tuebingen_en.pdf" target="_blank" rel="noopener noreferrer">About the dating</a>
+    </div>
+  </article>
+</dialog>
+<script id="hadhrEarlyMushafScript">
+(() => {
+  const button=document.getElementById('openHadhrEarlyMushafs');
+  const dialog=document.getElementById('hadhrEarlyMushafs');
+  if(!button||!dialog)return;
+  button.addEventListener('click',()=>{if(!dialog.open)dialog.showModal();});
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  dialog.addEventListener('close',()=>button.focus({preventScroll:true}));
+})();
 </script>
 </body>
 </html>

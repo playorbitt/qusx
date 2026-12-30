@@ -201,7 +201,7 @@ const HadhrCoverage = (() => {
   };
   function setFollow(on){
     el('viewSwitch').querySelector('[data-view="'+(on?'follow':'read')+'"]').click();
-    if(on&&!audio.paused)updateHighlight();
+    if(hadhrExternalPlayback?.active)hadhrExternalPlayback.followNow();else if(on&&!audio.paused)updateHighlight();
     render();
   }
   follow.onclick=()=>setFollow(document.body.dataset.view!=='follow');
@@ -260,4 +260,3 @@ const HadhrCoverage = (() => {
   import(new URL('/hadhr_account.mjs',location.origin).href).then(m=>m.mountHadhrAccount(bridge)).catch(()=>{});
 
 })();
-
