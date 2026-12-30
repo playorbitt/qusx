@@ -21,6 +21,7 @@ const HadhrCoverage = (() => {
   const status=el('juzProgressStatus'), follow=el('juzFollowToggle');
   const empty=()=>({version:1,listened:{},read:{},ranges:{},readChanged:{},resume:null});
   let data=empty(), db, ready=false, dirty=false, pending=false, lastSample=-Infinity, goal=null, plan=null;
+  let storageKey='state', switching=false, switchQueue=Promise.resolve(), guestSnapshot=null, exclusion=null;
   const key=v=>v.surah+':'+v.ayah;
   const validRef=s=>typeof s==='string'&&/^\d{1,3}:\d{1,3}$/.test(s)&&s.split(':').every(n=>+n>0);
   const safeJuz=x=>Number.isInteger(x)&&x>=1&&x<=30;
@@ -31,6 +32,7 @@ const HadhrCoverage = (() => {
     for(const kind of ['listened','read'])for(const [k,v] of Object.entries(x[kind]||{}))if(validRef(k)&&safeJuz(v))y[kind][k]=v;
     for(const [k,v] of Object.entries(x.ranges||{}).slice(0,200))if(k.length<200&&/^[\w.:%-]+$/.test(k)&&Array.isArray(v))y.ranges[k]=HadhrCoverage.merge(v.slice(0,300));
     for(const [k,t] of Object.entries(x.readChanged||{}))if(validRef(k)&&Number.isFinite(t)&&t>=0)y.readChanged[k]=t;
+    if(Number.isSafeInteger(x.cloudGeneration)&&x.cloudGeneration>=1)y.cloudGeneration=x.cloudGeneration;
     const r=x.resume;
     if(r&&safeJuz(r.juz)&&validRef(r.ref)&&Number.isFinite(r.at)&&r.at>=0&&Number.isFinite(r.updated)&&typeof r.pack==='string'&&typeof r.file==='string')y.resume={ref:r.ref,juz:r.juz,at:r.at,updated:r.updated,pack:r.pack,file:r.file};
     return y;
@@ -51,8 +53,8 @@ const HadhrCoverage = (() => {
     if(!db||!dirty||pending)return;
     dirty=false;pending=true;
     try{
-      const tx=db.transaction('tracker','readwrite'), store=tx.objectStore('tracker'), get=store.get('state');
-      get.onsuccess=()=>{data=combine(clean(get.result),data);store.put(data,'state');};
+      const target=storageKey, tx=db.transaction('tracker','readwrite'), store=tx.objectStore('tracker'), get=store.get(target);
+      get.onsuccess=()=>{const old=clean(get.result); if(old.cloudGeneration===data.cloudGeneration) data=combine(old,data); store.put(data,target);};
       tx.oncomplete=()=>{pending=false;if(dirty)save();};
       tx.onerror=tx.onabort=()=>{pending=false;dirty=true;showStatus('Progress could not be saved on this device.');};
     }catch{pending=false;dirty=true;showStatus('Progress could not be saved on this device.');}
@@ -121,13 +123,16 @@ const HadhrCoverage = (() => {
     }
   }
   function collect(force=false){
+    if(switching)return;
     const now=performance.now();
     if(!force&&now-lastSample<950)return;
     lastSample=now;
     if(packSupported()&&!readerLoading&&currentAudioKey&&readerAudioMatches(currentAudioKey)&&audio.played.length){
       const file=readerAudioName(currentAudioKey), activePack=pack(), rk=activePack+':'+file;
-      const native=[];
+      let native=[];
       for(let i=0;i<audio.played.length;i++)native.push([audio.played.start(i),audio.played.end(i)]);
+      if(exclusion&&exclusion.src!==(audio.currentSrc||audio.src))exclusion=null;
+      if(exclusion)for(const [l,r] of exclusion.ranges)native=native.flatMap(([a,b])=>r<=a||l>=b?[[a,b]]:[[a,Math.min(b,l)],[Math.max(a,r),b]].filter(([x,y])=>y>x));
       const ranges=HadhrCoverage.merge([...(data.ranges[rk]||[]),...native]);
       if(JSON.stringify(data.ranges[rk])!==JSON.stringify(ranges)){data.ranges[rk]=ranges;dirty=true;}
       for(const v of VERSES){
@@ -176,6 +181,7 @@ const HadhrCoverage = (() => {
   }
   overview.addEventListener('toggle',render);
   read.onclick=()=>{
+    if(switching)return;
     const v=VERSES[currentVerseIdx],j=+(v?.localJuz??v?.juz);
     if(!v||!safeJuz(j))return;
     const k=key(v), was=marked(v);
@@ -189,18 +195,68 @@ const HadhrCoverage = (() => {
   const fileInput=el('juzProgressFile');
   el('juzProgressImport').onclick=()=>fileInput.click();
   fileInput.onchange=async()=>{
-    const f=fileInput.files[0];fileInput.value='';if(!f)return;
-    try{if(f.size>2e6)throw Error();const x=JSON.parse(await f.text());if(x?.version!==1)throw Error();data=combine(data,clean(x));dirty=true;save();render();showStatus('Progress combined.');}
+    const f=fileInput.files[0], target=storageKey;fileInput.value='';if(!f||switching)return;
+    try{if(f.size>2e6)throw Error();const x=JSON.parse(await f.text());if(x?.version!==1||target!==storageKey||switching)throw Error();data=combine(data,clean(x));dirty=true;save();render();showStatus('Progress combined.');}
     catch{showStatus('Could not read this Hadhr backup.');}
   };
   function setFollow(on){
     el('viewSwitch').querySelector('[data-view="'+(on?'follow':'read')+'"]').click();
-    if(on&&!audio.paused)updateHighlight();
+    if(hadhrExternalPlayback?.active)hadhrExternalPlayback.followNow();else if(on&&!audio.paused)updateHighlight();
     render();
   }
   follow.onclick=()=>setFollow(document.body.dataset.view!=='follow');
   new MutationObserver(render).observe(document.body,{attributes:true,attributeFilter:['data-view']});
   new MutationObserver(render).observe(loadStatusEl,{childList:true});
   render();
-})();
 
+  // Cloud progress uses isolated local stores. Guest data never enters an account
+  // unless the reader explicitly imports it.
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const waitFor=async predicate=>{for(let i=0;i<200&&!predicate();i++)await sleep(25);if(!predicate())throw Error('Local progress is busy. Try again.');};
+  const snapshot=()=>structuredClone(data);
+  const activate=owner=>{
+    if(owner!==null&&!/^[0-9a-f-]{36}$/i.test(owner))return Promise.reject(Error('Invalid account'));
+    const target=owner?'account:'+owner:'state';
+    const operation=async()=>{
+      if(target===storageKey)return;
+      await waitFor(()=>ready);
+      if(!db)throw Error('Local storage is unavailable');
+      collect(true);await waitFor(()=>!pending);
+      switching=true;
+      try{
+        if(storageKey==='state')guestSnapshot=snapshot();
+        const next=await new Promise((resolve,reject)=>{const tx=db.transaction('tracker'),q=tx.objectStore('tracker').get(target);q.onsuccess=()=>resolve(clean(q.result));q.onerror=()=>reject(q.error);});
+        const ranges=[];for(let i=0;i<audio.played.length;i++)ranges.push([audio.played.start(i),audio.played.end(i)]);exclusion={src:audio.currentSrc||audio.src,ranges};
+        storageKey=target;data=next;dirty=false;goal=null;render();
+      }finally{switching=false;}
+    };
+    const result=switchQueue.then(operation,operation);switchQueue=result.catch(()=>{});return result;
+  };
+  const bridge={
+    activate,
+    owner:()=>storageKey==='state'?null:storageKey.slice(8),
+    snapshot,
+    normalize:clean, merge:(a,b)=>combine(clean(a),clean(b)),
+    async absorb(owner,remote,generation,reset=false){
+      if(storageKey!=='account:'+owner||switching)return false;
+      await waitFor(()=>!pending);
+      if(storageKey!=='account:'+owner||switching)return false;
+      const next=clean(remote);
+      data=reset||(data.cloudGeneration!=null&&data.cloudGeneration!==generation)?next:combine(data,next);
+      data.cloudGeneration=generation;dirty=true;save();render();return true;
+    },
+    importGuest(owner){
+      if(storageKey!=='account:'+owner||!guestSnapshot||switching)return false;
+      data=combine(data,clean(guestSnapshot));dirty=true;save();render();return true;
+    },
+    stats(){
+      const read=Object.keys(data.read).length,listened=Object.keys(data.listened).length;
+      const unique=new Set([...Object.keys(data.read),...Object.keys(data.listened)]).size;
+      const seconds=Object.values(data.ranges).flat().reduce((s,[a,b])=>s+b-a,0);
+      return {read,listened,unique,seconds,resume:data.resume};
+    }
+  };
+  // An unavailable account module must never interrupt the public reader.
+  import(new URL('/hadhr_account.mjs',location.origin).href).then(m=>m.mountHadhrAccount(bridge)).catch(()=>{});
+
+})();
